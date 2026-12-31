@@ -1,5 +1,7 @@
 .DS_Store
 *.log
+*.apk
+*.aab
 greatest/setup/keylogger/Windows/logs/*
 greatest/setup/keylogger/macos/logs/*
 greatest/setup/keylogger/Windows/*.exe
