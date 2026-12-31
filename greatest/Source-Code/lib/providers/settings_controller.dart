@@ -7,7 +7,7 @@ import '../models/app_settings.dart';
 import '../models/harvest_calculation.dart';
 import '../services/local_storage_service.dart';
 
-/// State controller for theme mode and unit system preferences.
+/// State controller for theme mode, unit system, and onboarding preferences.
 class SettingsController extends ChangeNotifier {
   SettingsController({this._storage});
 
@@ -19,6 +19,8 @@ class SettingsController extends ChangeNotifier {
   ThemeMode get themeMode => _settings.themeMode;
 
   UnitSystem get unitSystem => _settings.unitSystem;
+
+  bool get hasCompletedOnboarding => _settings.hasCompletedOnboarding;
 
   /// Loads persisted settings, falling back to defaults if missing or invalid.
   Future<void> load() async {
@@ -52,6 +54,24 @@ class SettingsController extends ChangeNotifier {
       return;
     }
     _settings = _settings.copyWith(unitSystem: unitSystem);
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> completeOnboarding() async {
+    if (_settings.hasCompletedOnboarding) {
+      return;
+    }
+    _settings = _settings.copyWith(hasCompletedOnboarding: true);
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> resetOnboarding() async {
+    if (!_settings.hasCompletedOnboarding) {
+      return;
+    }
+    _settings = _settings.copyWith(hasCompletedOnboarding: false);
     notifyListeners();
     await _persist();
   }

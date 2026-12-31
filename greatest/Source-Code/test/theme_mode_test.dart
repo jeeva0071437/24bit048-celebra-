@@ -67,7 +67,13 @@ void main() {
     final controller = SettingsController();
     addTearDown(controller.dispose);
 
-    await tester.pumpWidget(RainWaterApp(settingsController: controller));
+    await tester.pumpWidget(
+      RainWaterApp(
+        settingsController: controller,
+        enableSplash: false,
+        enableOnboarding: false,
+      ),
+    );
     expect(
       tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
       ThemeMode.system,

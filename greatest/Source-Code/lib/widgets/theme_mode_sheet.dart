@@ -10,12 +10,14 @@ class ThemeModeSheet extends StatelessWidget {
     required this.selectedUnitSystem,
     required this.onThemeModeChanged,
     required this.onUnitSystemChanged,
+    this.onReplayOnboarding,
   });
 
   final ThemeMode selectedThemeMode;
   final UnitSystem selectedUnitSystem;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<UnitSystem> onUnitSystemChanged;
+  final VoidCallback? onReplayOnboarding;
 
   static IconData iconForThemeMode(ThemeMode mode) {
     return switch (mode) {
@@ -39,8 +41,8 @@ class ThemeModeSheet extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -77,11 +79,11 @@ class ThemeModeSheet extends StatelessWidget {
               selected: selectedThemeMode == ThemeMode.dark,
               onTap: () => onThemeModeChanged(ThemeMode.dark),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
             const Divider(),
-            const SizedBox(height: 16),
-            Text('Preferred units', style: theme.textTheme.titleMedium),
             const SizedBox(height: 10),
+            Text('Preferred units', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: SegmentedButton<UnitSystem>(
@@ -103,6 +105,23 @@ class ThemeModeSheet extends StatelessWidget {
                 },
               ),
             ),
+            if (onReplayOnboarding != null) ...[
+              const SizedBox(height: 10),
+              const Divider(),
+              const SizedBox(height: 4),
+              ListTile(
+                dense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                leading: Icon(Icons.slideshow_outlined, color: colors.primary),
+                title: const Text('Welcome guide'),
+                subtitle: const Text('Replay the optional intro tour'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  onReplayOnboarding!();
+                },
+              ),
+            ],
           ],
         ),
       ),
