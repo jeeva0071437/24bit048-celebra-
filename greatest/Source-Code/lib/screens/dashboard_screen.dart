@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/harvest_calculation.dart';
 import '../providers/calculations_controller.dart';
+import '../providers/checklist_controller.dart';
 import '../providers/scheduled_events_controller.dart';
 import '../services/seasonal_schedule_service.dart';
 import '../utils/formatters.dart';
@@ -12,6 +13,7 @@ import '../widgets/kpi_stat_card.dart';
 import '../widgets/theme_mode_sheet.dart';
 import 'estimate_detail_screen.dart';
 import 'events_screen.dart';
+import 'statistics_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
@@ -19,6 +21,7 @@ class DashboardScreen extends StatelessWidget {
     required this.onCalculate,
     required this.calculationsController,
     this.eventsController,
+    this.checklistController,
     this.unitSystem = UnitSystem.metric,
     this.themeMode = ThemeMode.system,
     this.onOpenThemeSettings,
@@ -28,6 +31,7 @@ class DashboardScreen extends StatelessWidget {
   final VoidCallback onCalculate;
   final CalculationsController calculationsController;
   final ScheduledEventsController? eventsController;
+  final ChecklistController? checklistController;
   final UnitSystem unitSystem;
   final ThemeMode themeMode;
   final VoidCallback? onOpenThemeSettings;
@@ -311,7 +315,28 @@ class DashboardScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              const _SectionHeader(title: 'Statistics'),
+              Row(
+                children: [
+                  const Expanded(child: _SectionHeader(title: 'Statistics')),
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => StatisticsScreen(
+                            calculationsController: calculationsController,
+                            eventsController: eventsController,
+                            checklistController: checklistController,
+                            unitSystem: unitSystem,
+                            referenceDate: referenceDate,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.bar_chart_outlined, size: 18),
+                    label: const Text('View stats'),
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
               Row(
                 children: [

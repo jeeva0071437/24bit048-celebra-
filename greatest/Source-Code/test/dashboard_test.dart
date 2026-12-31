@@ -136,6 +136,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Main house roof'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Main house roof'));
     await tester.pumpAndSettle();
 

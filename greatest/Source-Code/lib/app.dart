@@ -181,6 +181,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
                             DashboardScreen(
                               calculationsController: _calculationsController,
                               eventsController: _eventsController,
+                              checklistController: _checklistController,
                               unitSystem: unitSystem,
                               themeMode: themeMode,
                               onOpenThemeSettings: openSettings,
