@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'providers/activity_log_controller.dart';
 import 'providers/calculations_controller.dart';
 import 'providers/checklist_controller.dart';
+import 'providers/profile_controller.dart';
 import 'providers/scheduled_events_controller.dart';
 import 'providers/settings_controller.dart';
 import 'routes/app_tabs.dart';
@@ -24,6 +25,7 @@ class RainWaterApp extends StatefulWidget {
     this.checklistController,
     this.eventsController,
     this.activityLogController,
+    this.profileController,
     this.enableSplash = true,
     this.enableOnboarding = true,
     this.splashDuration = const Duration(milliseconds: 1200),
@@ -34,6 +36,7 @@ class RainWaterApp extends StatefulWidget {
   final ChecklistController? checklistController;
   final ScheduledEventsController? eventsController;
   final ActivityLogController? activityLogController;
+  final ProfileController? profileController;
   final bool enableSplash;
   final bool enableOnboarding;
   final Duration splashDuration;
@@ -53,6 +56,8 @@ class _RainWaterAppState extends State<RainWaterApp> {
   late final bool _ownsEventsController;
   late final ActivityLogController _activityLogController;
   late final bool _ownsActivityLogController;
+  late final ProfileController _profileController;
+  late final bool _ownsProfileController;
   late bool _showSplash;
   late bool _showOnboarding;
   int _selectedIndex = AppTabs.home;
@@ -63,6 +68,9 @@ class _RainWaterAppState extends State<RainWaterApp> {
     _ownsActivityLogController = widget.activityLogController == null;
     _activityLogController =
         widget.activityLogController ?? ActivityLogController();
+    _ownsProfileController = widget.profileController == null;
+    _profileController = widget.profileController ??
+        ProfileController(activityLog: _activityLogController);
     _ownsSettingsController = widget.settingsController == null;
     _settingsController = widget.settingsController ??
         SettingsController(activityLog: _activityLogController);
@@ -96,6 +104,9 @@ class _RainWaterAppState extends State<RainWaterApp> {
     }
     if (_ownsActivityLogController) {
       _activityLogController.dispose();
+    }
+    if (_ownsProfileController) {
+      _profileController.dispose();
     }
     super.dispose();
   }
@@ -211,6 +222,9 @@ class _RainWaterAppState extends State<RainWaterApp> {
                             SettingsScreen(
                               settingsController: _settingsController,
                               calculationsController: _calculationsController,
+                              profileController: _profileController,
+                              eventsController: _eventsController,
+                              checklistController: _checklistController,
                               activityLogController: _activityLogController,
                               onReplayOnboarding: _replayOnboarding,
                             ),

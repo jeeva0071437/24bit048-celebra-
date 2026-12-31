@@ -5,6 +5,7 @@ import 'app.dart';
 import 'providers/activity_log_controller.dart';
 import 'providers/calculations_controller.dart';
 import 'providers/checklist_controller.dart';
+import 'providers/profile_controller.dart';
 import 'providers/scheduled_events_controller.dart';
 import 'providers/settings_controller.dart';
 import 'services/local_storage_service.dart';
@@ -31,6 +32,10 @@ Future<void> main() async {
     storage: storage,
     activityLog: activityLogController,
   );
+  final profileController = ProfileController(
+    storage: storage,
+    activityLog: activityLogController,
+  );
 
   await Future.wait<void>(<Future<void>>[
     activityLogController.load(),
@@ -38,6 +43,7 @@ Future<void> main() async {
     calculationsController.load(),
     checklistController.load(),
     eventsController.load(),
+    profileController.load(),
   ]);
 
   runApp(
@@ -47,6 +53,7 @@ Future<void> main() async {
       checklistController: checklistController,
       eventsController: eventsController,
       activityLogController: activityLogController,
+      profileController: profileController,
     ),
   );
 }

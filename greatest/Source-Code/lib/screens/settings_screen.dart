@@ -3,8 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../models/harvest_calculation.dart';
 import '../providers/activity_log_controller.dart';
 import '../providers/calculations_controller.dart';
+import '../providers/checklist_controller.dart';
+import '../providers/profile_controller.dart';
+import '../providers/scheduled_events_controller.dart';
 import '../providers/settings_controller.dart';
 import 'activity_log_screen.dart';
+import 'profile_screen.dart';
 
 /// Persistent 5th tab screen for appearance, units, onboarding, and local data.
 class SettingsScreen extends StatelessWidget {
@@ -12,12 +16,18 @@ class SettingsScreen extends StatelessWidget {
     super.key,
     required this.settingsController,
     required this.calculationsController,
+    this.profileController,
+    this.eventsController,
+    this.checklistController,
     this.activityLogController,
     this.onReplayOnboarding,
   });
 
   final SettingsController settingsController;
   final CalculationsController calculationsController;
+  final ProfileController? profileController;
+  final ScheduledEventsController? eventsController;
+  final ChecklistController? checklistController;
   final ActivityLogController? activityLogController;
   final VoidCallback? onReplayOnboarding;
 
@@ -63,7 +73,11 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Settings')),
       body: ListenableBuilder(
         listenable: Listenable.merge(
-          <Listenable>[settingsController, calculationsController],
+          <Listenable>[
+            settingsController,
+            calculationsController,
+            ?profileController,
+          ],
         ),
         builder: (context, _) {
           final themeMode = settingsController.themeMode;
@@ -74,6 +88,39 @@ class SettingsScreen extends StatelessWidget {
             key: const PageStorageKey<String>('settings_list'),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
             children: [
+              if (profileController != null) ...[
+                Card(
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: colors.primaryContainer,
+                      foregroundColor: colors.onPrimaryContainer,
+                      child: Text(profileController!.profile.initials),
+                    ),
+                    title: Text(
+                      profileController!.profile.displayName,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: const Text('Local profile & personal stats'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ProfileScreen(
+                            profileController: profileController!,
+                            calculationsController: calculationsController,
+                            eventsController: eventsController,
+                            checklistController: checklistController,
+                            unitSystem: unitSystem,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
               Text(
                 'Appearance',
                 style: theme.textTheme.titleMedium?.copyWith(

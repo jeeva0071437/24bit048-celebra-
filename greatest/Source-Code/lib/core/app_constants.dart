@@ -5,6 +5,7 @@ abstract final class AppConstants {
   static const String checklistStorageKey = 'rainwater_checklist_v1';
   static const String eventsStorageKey = 'rainwater_events_v1';
   static const String activityLogStorageKey = 'rainwater_activity_log_v1';
+  static const String profileStorageKey = 'rainwater_profile_v1';
   static const int maxActivityLogEntries = 200;
 
   static const double defaultFirstFlushMmPerEvent = 2.0;
