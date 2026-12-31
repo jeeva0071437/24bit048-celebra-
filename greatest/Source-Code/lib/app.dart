@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'providers/activity_log_controller.dart';
 import 'providers/calculations_controller.dart';
 import 'providers/checklist_controller.dart';
 import 'providers/scheduled_events_controller.dart';
@@ -22,6 +23,7 @@ class RainWaterApp extends StatefulWidget {
     this.calculationsController,
     this.checklistController,
     this.eventsController,
+    this.activityLogController,
     this.enableSplash = true,
     this.enableOnboarding = true,
     this.splashDuration = const Duration(milliseconds: 1200),
@@ -31,6 +33,7 @@ class RainWaterApp extends StatefulWidget {
   final CalculationsController? calculationsController;
   final ChecklistController? checklistController;
   final ScheduledEventsController? eventsController;
+  final ActivityLogController? activityLogController;
   final bool enableSplash;
   final bool enableOnboarding;
   final Duration splashDuration;
@@ -48,6 +51,8 @@ class _RainWaterAppState extends State<RainWaterApp> {
   late final bool _ownsChecklistController;
   late final ScheduledEventsController _eventsController;
   late final bool _ownsEventsController;
+  late final ActivityLogController _activityLogController;
+  late final bool _ownsActivityLogController;
   late bool _showSplash;
   late bool _showOnboarding;
   int _selectedIndex = AppTabs.home;
@@ -55,15 +60,21 @@ class _RainWaterAppState extends State<RainWaterApp> {
   @override
   void initState() {
     super.initState();
+    _ownsActivityLogController = widget.activityLogController == null;
+    _activityLogController =
+        widget.activityLogController ?? ActivityLogController();
     _ownsSettingsController = widget.settingsController == null;
-    _settingsController = widget.settingsController ?? SettingsController();
+    _settingsController = widget.settingsController ??
+        SettingsController(activityLog: _activityLogController);
     _ownsCalculationsController = widget.calculationsController == null;
-    _calculationsController =
-        widget.calculationsController ?? CalculationsController();
+    _calculationsController = widget.calculationsController ??
+        CalculationsController(activityLog: _activityLogController);
     _ownsChecklistController = widget.checklistController == null;
-    _checklistController = widget.checklistController ?? ChecklistController();
+    _checklistController = widget.checklistController ??
+        ChecklistController(activityLog: _activityLogController);
     _ownsEventsController = widget.eventsController == null;
-    _eventsController = widget.eventsController ?? ScheduledEventsController();
+    _eventsController = widget.eventsController ??
+        ScheduledEventsController(activityLog: _activityLogController);
     _showSplash = widget.enableSplash;
     _showOnboarding =
         widget.enableOnboarding && !_settingsController.hasCompletedOnboarding;
@@ -82,6 +93,9 @@ class _RainWaterAppState extends State<RainWaterApp> {
     }
     if (_ownsEventsController) {
       _eventsController.dispose();
+    }
+    if (_ownsActivityLogController) {
+      _activityLogController.dispose();
     }
     super.dispose();
   }
@@ -196,6 +210,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
                             SettingsScreen(
                               settingsController: _settingsController,
                               calculationsController: _calculationsController,
+                              activityLogController: _activityLogController,
                               onReplayOnboarding: _replayOnboarding,
                             ),
                           ];

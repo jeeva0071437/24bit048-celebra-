@@ -99,8 +99,16 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Clear all estimates'), findsOneWidget);
-    await tester.tap(find.text('Clear all estimates'));
+    final clearTile = find.text('Clear all estimates');
+    await tester.scrollUntilVisible(
+      clearTile,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(clearTile);
+    await tester.pumpAndSettle();
+    expect(clearTile, findsOneWidget);
+    await tester.tap(clearTile);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Clear all'));
     await tester.pumpAndSettle();

@@ -3,15 +3,18 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
+import '../models/activity_log_entry.dart';
 import '../models/app_settings.dart';
 import '../models/harvest_calculation.dart';
 import '../services/local_storage_service.dart';
+import 'activity_log_controller.dart';
 
 /// State controller for theme mode, unit system, and onboarding preferences.
 class SettingsController extends ChangeNotifier {
-  SettingsController({this._storage});
+  SettingsController({this._storage, this._activityLog});
 
   final LocalStorageService? _storage;
+  final ActivityLogController? _activityLog;
   AppSettings _settings = const AppSettings();
 
   AppSettings get settings => _settings;
@@ -47,6 +50,11 @@ class SettingsController extends ChangeNotifier {
     _settings = _settings.copyWith(themeMode: themeMode);
     notifyListeners();
     await _persist();
+    await _activityLog?.record(
+      category: ActivityCategory.settings,
+      title: 'Changed theme mode',
+      details: 'Switched to ${themeMode.name}',
+    );
   }
 
   Future<void> updateUnitSystem(UnitSystem unitSystem) async {
@@ -56,6 +64,11 @@ class SettingsController extends ChangeNotifier {
     _settings = _settings.copyWith(unitSystem: unitSystem);
     notifyListeners();
     await _persist();
+    await _activityLog?.record(
+      category: ActivityCategory.settings,
+      title: 'Changed unit system',
+      details: unitSystem.label,
+    );
   }
 
   Future<void> completeOnboarding() async {

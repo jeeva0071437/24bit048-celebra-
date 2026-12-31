@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../core/app_constants.dart';
+import '../models/activity_log_entry.dart';
 import '../models/scheduled_event.dart';
 import '../services/local_storage_service.dart';
+import 'activity_log_controller.dart';
 
 /// Filter pills for dated tasks and seasonal events.
 enum EventFilter {
@@ -20,9 +22,10 @@ enum EventFilter {
 
 /// State controller for dated rainwater tasks and seasonal events.
 class ScheduledEventsController extends ChangeNotifier {
-  ScheduledEventsController({this._storage});
+  ScheduledEventsController({this._storage, this._activityLog});
 
   final LocalStorageService? _storage;
+  final ActivityLogController? _activityLog;
   final List<ScheduledEvent> _events = <ScheduledEvent>[];
   EventFilter _filter = EventFilter.all;
 
@@ -122,6 +125,11 @@ class ScheduledEventsController extends ChangeNotifier {
     _events.add(event);
     notifyListeners();
     await _persist();
+    await _activityLog?.record(
+      category: ActivityCategory.event,
+      title: 'Added ${event.kind.label.toLowerCase()}',
+      details: event.title,
+    );
   }
 
   Future<void> update(ScheduledEvent updated) async {
@@ -132,6 +140,11 @@ class ScheduledEventsController extends ChangeNotifier {
     _events[index] = updated;
     notifyListeners();
     await _persist();
+    await _activityLog?.record(
+      category: ActivityCategory.event,
+      title: 'Updated ${updated.kind.label.toLowerCase()}',
+      details: updated.title,
+    );
   }
 
   Future<void> toggleDone(String id) async {
@@ -143,6 +156,11 @@ class ScheduledEventsController extends ChangeNotifier {
     _events[index] = existing.copyWith(isDone: !existing.isDone);
     notifyListeners();
     await _persist();
+    await _activityLog?.record(
+      category: ActivityCategory.event,
+      title: existing.isDone ? 'Reopened event' : 'Completed event',
+      details: existing.title,
+    );
   }
 
   Future<void> addHelper(
@@ -213,6 +231,11 @@ class ScheduledEventsController extends ChangeNotifier {
     final removed = _events.removeAt(index);
     notifyListeners();
     await _persist();
+    await _activityLog?.record(
+      category: ActivityCategory.event,
+      title: 'Removed event',
+      details: removed.title,
+    );
     return removed;
   }
 

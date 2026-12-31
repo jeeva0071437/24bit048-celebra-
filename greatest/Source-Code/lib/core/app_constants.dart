@@ -4,6 +4,8 @@ abstract final class AppConstants {
   static const String settingsStorageKey = 'rainwater_settings_v1';
   static const String checklistStorageKey = 'rainwater_checklist_v1';
   static const String eventsStorageKey = 'rainwater_events_v1';
+  static const String activityLogStorageKey = 'rainwater_activity_log_v1';
+  static const int maxActivityLogEntries = 200;
 
   static const double defaultFirstFlushMmPerEvent = 2.0;
   static const double defaultDailyLitersPerPerson = 135.0;

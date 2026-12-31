@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/harvest_calculation.dart';
+import '../providers/activity_log_controller.dart';
 import '../providers/calculations_controller.dart';
 import '../providers/settings_controller.dart';
+import 'activity_log_screen.dart';
 
 /// Persistent 5th tab screen for appearance, units, onboarding, and local data.
 class SettingsScreen extends StatelessWidget {
@@ -10,11 +12,13 @@ class SettingsScreen extends StatelessWidget {
     super.key,
     required this.settingsController,
     required this.calculationsController,
+    this.activityLogController,
     this.onReplayOnboarding,
   });
 
   final SettingsController settingsController;
   final CalculationsController calculationsController;
+  final ActivityLogController? activityLogController;
   final VoidCallback? onReplayOnboarding;
 
   Future<void> _confirmClearAll(BuildContext context) async {
@@ -178,6 +182,29 @@ class SettingsScreen extends StatelessWidget {
                         '$savedCount saved ${savedCount == 1 ? 'estimate' : 'estimates'} • No account required',
                       ),
                     ),
+                    if (activityLogController != null) ...[
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: Icon(
+                          Icons.history_toggle_off_outlined,
+                          color: colors.primary,
+                        ),
+                        title: const Text('Activity log'),
+                        subtitle: Text(
+                          '${activityLogController!.entries.length} timestamped ${activityLogController!.entries.length == 1 ? 'entry' : 'entries'}',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ActivityLogScreen(
+                                activityLogController: activityLogController!,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                     const Divider(height: 1),
                     if (savedCount == 0)
                       ListTile(

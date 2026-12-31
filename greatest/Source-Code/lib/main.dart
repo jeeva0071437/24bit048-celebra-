@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'providers/activity_log_controller.dart';
 import 'providers/calculations_controller.dart';
 import 'providers/checklist_controller.dart';
 import 'providers/scheduled_events_controller.dart';
@@ -13,11 +14,26 @@ Future<void> main() async {
   final preferences = await SharedPreferences.getInstance();
   final storage = LocalStorageService(preferences);
 
-  final settingsController = SettingsController(storage: storage);
-  final calculationsController = CalculationsController(storage: storage);
-  final checklistController = ChecklistController(storage: storage);
-  final eventsController = ScheduledEventsController(storage: storage);
+  final activityLogController = ActivityLogController(storage: storage);
+  final settingsController = SettingsController(
+    storage: storage,
+    activityLog: activityLogController,
+  );
+  final calculationsController = CalculationsController(
+    storage: storage,
+    activityLog: activityLogController,
+  );
+  final checklistController = ChecklistController(
+    storage: storage,
+    activityLog: activityLogController,
+  );
+  final eventsController = ScheduledEventsController(
+    storage: storage,
+    activityLog: activityLogController,
+  );
+
   await Future.wait<void>(<Future<void>>[
+    activityLogController.load(),
     settingsController.load(),
     calculationsController.load(),
     checklistController.load(),
@@ -30,6 +46,7 @@ Future<void> main() async {
       calculationsController: calculationsController,
       checklistController: checklistController,
       eventsController: eventsController,
+      activityLogController: activityLogController,
     ),
   );
 }

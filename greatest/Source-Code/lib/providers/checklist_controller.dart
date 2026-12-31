@@ -3,15 +3,18 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../core/app_constants.dart';
+import '../models/activity_log_entry.dart';
 import '../models/guide_topic.dart';
 import '../services/guide_content_service.dart';
 import '../services/local_storage_service.dart';
+import 'activity_log_controller.dart';
 
 /// State controller for reusable seasonal checklists with local persistence.
 class ChecklistController extends ChangeNotifier {
-  ChecklistController({this._storage});
+  ChecklistController({this._storage, this._activityLog});
 
   final LocalStorageService? _storage;
+  final ActivityLogController? _activityLog;
   final Set<String> _completedIds = <String>{};
   final List<ChecklistItem> _customItems = <ChecklistItem>[];
   String? _selectedSeason;
@@ -110,6 +113,13 @@ class ChecklistController extends ChangeNotifier {
     }
     notifyListeners();
     await _persist();
+    await _activityLog?.record(
+      category: ActivityCategory.checklist,
+      title: _completedIds.contains(itemId)
+          ? 'Completed checklist item'
+          : 'Unchecked checklist item',
+      details: itemId,
+    );
   }
 
   Future<void> addCustomItem(String title, {String? season}) async {
@@ -129,6 +139,11 @@ class ChecklistController extends ChangeNotifier {
     );
     notifyListeners();
     await _persist();
+    await _activityLog?.record(
+      category: ActivityCategory.checklist,
+      title: 'Added checklist item',
+      details: '$trimmed ($targetSeason)',
+    );
   }
 
   Future<void> removeCustomItem(String itemId) async {
@@ -152,6 +167,11 @@ class ChecklistController extends ChangeNotifier {
     }
     notifyListeners();
     await _persist();
+    await _activityLog?.record(
+      category: ActivityCategory.checklist,
+      title: 'Reset checklist',
+      details: _selectedSeason ?? 'All seasons',
+    );
   }
 
   Future<void> _persist() async {

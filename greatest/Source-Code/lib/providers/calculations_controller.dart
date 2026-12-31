@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../core/app_constants.dart';
+import '../models/activity_log_entry.dart';
 import '../models/harvest_calculation.dart';
 import '../services/local_storage_service.dart';
 import '../services/rainwater_calculator_service.dart';
+import 'activity_log_controller.dart';
 
 /// Sorting modes available in the searchable History directory.
 enum CalculationSortOption {
@@ -22,9 +24,10 @@ enum CalculationSortOption {
 
 /// State controller for saved rainwater calculations, filters, sorting, and KPIs.
 class CalculationsController extends ChangeNotifier {
-  CalculationsController({this._storage});
+  CalculationsController({this._storage, this._activityLog});
 
   final LocalStorageService? _storage;
+  final ActivityLogController? _activityLog;
   final List<HarvestCalculation> _calculations = <HarvestCalculation>[];
   RoofType? _selectedRoofFilter;
   RoofType? _directoryRoofFilter;
@@ -237,10 +240,20 @@ class CalculationsController extends ChangeNotifier {
     _calculations.insert(0, calculation);
     notifyListeners();
     await _persist();
+    await _activityLog?.record(
+      category: ActivityCategory.calculation,
+      title: 'Saved estimate',
+      details: calculation.label,
+    );
   }
 
   Future<void> updateCalculation(HarvestCalculation updated) async {
     await _replace(updated);
+    await _activityLog?.record(
+      category: ActivityCategory.calculation,
+      title: 'Updated estimate',
+      details: updated.label,
+    );
   }
 
   Future<void> restore(HarvestCalculation calculation) async {
@@ -330,6 +343,11 @@ class CalculationsController extends ChangeNotifier {
     final removed = _calculations.removeAt(index);
     notifyListeners();
     await _persist();
+    await _activityLog?.record(
+      category: ActivityCategory.calculation,
+      title: 'Deleted estimate',
+      details: removed.label,
+    );
     return removed;
   }
 
@@ -340,6 +358,10 @@ class CalculationsController extends ChangeNotifier {
     _calculations.clear();
     notifyListeners();
     await _persist();
+    await _activityLog?.record(
+      category: ActivityCategory.calculation,
+      title: 'Cleared all estimates',
+    );
   }
 
   /// Adds representative household estimates so users can explore filters and KPIs.
