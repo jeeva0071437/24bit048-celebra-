@@ -101,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Back patio clay tile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete estimate'));
+    await tester.tap(find.byTooltip('Delete estimate'));
     await tester.pumpAndSettle();
 
     expect(find.text('3 estimates'), findsOneWidget);

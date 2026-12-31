@@ -31,6 +31,47 @@ enum RoofType {
   final double runoffCoefficient;
 }
 
+/// Follow-up maintenance reminder attached to a saved estimate.
+class EstimateReminder {
+  const EstimateReminder({
+    required this.id,
+    required this.title,
+    this.isDone = false,
+  });
+
+  final String id;
+  final String title;
+  final bool isDone;
+
+  EstimateReminder copyWith({
+    String? id,
+    String? title,
+    bool? isDone,
+  }) {
+    return EstimateReminder(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      isDone: isDone ?? this.isDone,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'id': id,
+      'title': title,
+      'isDone': isDone,
+    };
+  }
+
+  factory EstimateReminder.fromJson(Map<String, dynamic> json) {
+    return EstimateReminder(
+      id: (json['id'] as String?) ?? '',
+      title: (json['title'] as String?) ?? '',
+      isDone: json['isDone'] == true,
+    );
+  }
+}
+
 /// Immutable canonical rainwater calculation record (stored in metric units).
 class HarvestCalculation {
   const HarvestCalculation({
@@ -48,6 +89,9 @@ class HarvestCalculation {
     required this.recommendedTankLiters,
     required this.firstFlushLiters,
     this.estimatedSupplyDays,
+    this.notes = '',
+    this.reminders = const <EstimateReminder>[],
+    this.completedMilestoneIds = const <String>[],
   });
 
   final String id;
@@ -64,6 +108,9 @@ class HarvestCalculation {
   final int recommendedTankLiters;
   final double firstFlushLiters;
   final double? estimatedSupplyDays;
+  final String notes;
+  final List<EstimateReminder> reminders;
+  final List<String> completedMilestoneIds;
 
   HarvestCalculation copyWith({
     String? id,
@@ -80,6 +127,9 @@ class HarvestCalculation {
     int? recommendedTankLiters,
     double? firstFlushLiters,
     double? estimatedSupplyDays,
+    String? notes,
+    List<EstimateReminder>? reminders,
+    List<String>? completedMilestoneIds,
   }) {
     return HarvestCalculation(
       id: id ?? this.id,
@@ -97,6 +147,10 @@ class HarvestCalculation {
           recommendedTankLiters ?? this.recommendedTankLiters,
       firstFlushLiters: firstFlushLiters ?? this.firstFlushLiters,
       estimatedSupplyDays: estimatedSupplyDays ?? this.estimatedSupplyDays,
+      notes: notes ?? this.notes,
+      reminders: reminders ?? this.reminders,
+      completedMilestoneIds:
+          completedMilestoneIds ?? this.completedMilestoneIds,
     );
   }
 
@@ -116,12 +170,17 @@ class HarvestCalculation {
       'recommendedTankLiters': recommendedTankLiters,
       'firstFlushLiters': firstFlushLiters,
       'estimatedSupplyDays': estimatedSupplyDays,
+      'notes': notes,
+      'reminders': reminders.map((item) => item.toJson()).toList(),
+      'completedMilestoneIds': completedMilestoneIds,
     };
   }
 
   factory HarvestCalculation.fromJson(Map<String, dynamic> json) {
     final periodName = json['rainfallPeriod'];
     final roofName = json['roofType'];
+    final rawReminders = json['reminders'];
+    final rawMilestones = json['completedMilestoneIds'];
 
     return HarvestCalculation(
       id: (json['id'] as String?) ?? '',
@@ -148,6 +207,16 @@ class HarvestCalculation {
       firstFlushLiters: (json['firstFlushLiters'] as num?)?.toDouble() ?? 0,
       estimatedSupplyDays:
           (json['estimatedSupplyDays'] as num?)?.toDouble(),
+      notes: (json['notes'] as String?) ?? '',
+      reminders: rawReminders is List<dynamic>
+          ? rawReminders
+              .whereType<Map<String, dynamic>>()
+              .map(EstimateReminder.fromJson)
+              .toList()
+          : const <EstimateReminder>[],
+      completedMilestoneIds: rawMilestones is List<dynamic>
+          ? rawMilestones.whereType<String>().toList()
+          : const <String>[],
     );
   }
 }

@@ -4,12 +4,12 @@ import '../models/harvest_calculation.dart';
 import '../providers/calculations_controller.dart';
 import '../services/seasonal_schedule_service.dart';
 import '../utils/formatters.dart';
-import '../widgets/calculation_detail_sheet.dart';
 import '../widgets/calculation_list_tile.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/hero_banner_card.dart';
 import '../widgets/kpi_stat_card.dart';
 import '../widgets/theme_mode_sheet.dart';
+import 'estimate_detail_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
@@ -63,17 +63,18 @@ class DashboardScreen extends StatelessWidget {
     return _formatDate(createdAt);
   }
 
-  void _openDetailSheet(
+  void _openDetailPage(
     BuildContext context,
     HarvestCalculation calculation,
   ) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => CalculationDetailSheet(
-        calculation: calculation,
-        unitSystem: unitSystem,
-        onDelete: () => calculationsController.removeById(calculation.id),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EstimateDetailScreen(
+          calculationId: calculation.id,
+          calculationsController: calculationsController,
+          unitSystem: unitSystem,
+          onDelete: () => calculationsController.removeById(calculation.id),
+        ),
       ),
     );
   }
@@ -419,7 +420,7 @@ class DashboardScreen extends StatelessWidget {
                       ),
                       trailingCaption:
                           'Tank ${AppFormatters.formatVolume(entry.recommendedTankLiters.toDouble(), unitSystem)}',
-                      onTap: () => _openDetailSheet(context, entry),
+                      onTap: () => _openDetailPage(context, entry),
                     ),
                   ),
                 ),

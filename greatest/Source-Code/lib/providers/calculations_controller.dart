@@ -44,6 +44,15 @@ class CalculationsController extends ChangeNotifier {
 
   bool get isEmpty => _calculations.isEmpty;
 
+  HarvestCalculation? findById(String id) {
+    for (final entry in _calculations) {
+      if (entry.id == id) {
+        return entry;
+      }
+    }
+    return null;
+  }
+
   List<HarvestCalculation> get filteredCalculations {
     final filter = _selectedRoofFilter;
     final items = filter == null
@@ -218,6 +227,68 @@ class CalculationsController extends ChangeNotifier {
     await _persist();
   }
 
+  Future<void> updateNotes(String id, String notes) async {
+    final existing = findById(id);
+    if (existing == null) {
+      return;
+    }
+    await _replace(existing.copyWith(notes: notes.trim()));
+  }
+
+  Future<void> addReminder(String id, String title) async {
+    final trimmed = title.trim();
+    final existing = findById(id);
+    if (existing == null || trimmed.isEmpty) {
+      return;
+    }
+    final reminder = EstimateReminder(
+      id: 'rem_${DateTime.now().microsecondsSinceEpoch}',
+      title: trimmed,
+    );
+    await _replace(
+      existing.copyWith(
+        reminders: <EstimateReminder>[...existing.reminders, reminder],
+      ),
+    );
+  }
+
+  Future<void> toggleReminder(String id, String reminderId) async {
+    final existing = findById(id);
+    if (existing == null) {
+      return;
+    }
+    final updated = existing.reminders
+        .map(
+          (item) => item.id == reminderId
+              ? item.copyWith(isDone: !item.isDone)
+              : item,
+        )
+        .toList();
+    await _replace(existing.copyWith(reminders: updated));
+  }
+
+  Future<void> removeReminder(String id, String reminderId) async {
+    final existing = findById(id);
+    if (existing == null) {
+      return;
+    }
+    final updated =
+        existing.reminders.where((item) => item.id != reminderId).toList();
+    await _replace(existing.copyWith(reminders: updated));
+  }
+
+  Future<void> toggleMilestone(String id, String milestoneId) async {
+    final existing = findById(id);
+    if (existing == null) {
+      return;
+    }
+    final next = List<String>.from(existing.completedMilestoneIds);
+    if (!next.remove(milestoneId)) {
+      next.add(milestoneId);
+    }
+    await _replace(existing.copyWith(completedMilestoneIds: next));
+  }
+
   Future<HarvestCalculation?> removeById(String id) async {
     final index = _calculations.indexWhere((entry) => entry.id == id);
     if (index == -1) {
@@ -253,6 +324,19 @@ class CalculationsController extends ChangeNotifier {
         applyFirstFlush: true,
         householdSize: 4,
         dailyLitersPerPerson: 135,
+        notes: 'Check south gutter slope before peak rain.',
+        reminders: const <EstimateReminder>[
+          EstimateReminder(
+            id: 'rem_sample_1',
+            title: 'Clean leaf guard mesh',
+          ),
+          EstimateReminder(
+            id: 'rem_sample_2',
+            title: 'Flush diverter valve',
+            isDone: true,
+          ),
+        ],
+        completedMilestoneIds: const <String>['measured', 'tank_selected'],
       ),
       _buildSample(
         id: 'sample_garage',
@@ -265,6 +349,8 @@ class CalculationsController extends ChangeNotifier {
         applyFirstFlush: true,
         householdSize: 4,
         dailyLitersPerPerson: 135,
+        notes: 'Route overflow pipe toward garden recharge pit.',
+        completedMilestoneIds: const <String>['measured'],
       ),
       _buildSample(
         id: 'sample_porch',
@@ -311,6 +397,9 @@ class CalculationsController extends ChangeNotifier {
     required bool applyFirstFlush,
     int? householdSize,
     double? dailyLitersPerPerson,
+    String notes = '',
+    List<EstimateReminder> reminders = const <EstimateReminder>[],
+    List<String> completedMilestoneIds = const <String>[],
   }) {
     final harvestable = RainwaterCalculatorService.estimateHarvestableLiters(
       roofAreaSqMeters: roofAreaSqMeters,
@@ -344,7 +433,20 @@ class CalculationsController extends ChangeNotifier {
           RainwaterCalculatorService.recommendTankLiters(harvestable),
       firstFlushLiters: firstFlush,
       estimatedSupplyDays: supplyDays,
+      notes: notes,
+      reminders: reminders,
+      completedMilestoneIds: completedMilestoneIds,
     );
+  }
+
+  Future<void> _replace(HarvestCalculation updated) async {
+    final index = _calculations.indexWhere((entry) => entry.id == updated.id);
+    if (index == -1) {
+      return;
+    }
+    _calculations[index] = updated;
+    notifyListeners();
+    await _persist();
   }
 
   Future<void> _persist() async {

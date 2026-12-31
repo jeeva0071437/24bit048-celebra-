@@ -141,6 +141,6 @@ void main() {
 
     expect(find.text('Harvestable yield'), findsOneWidget);
     expect(find.text('Recommended tank'), findsOneWidget);
-    expect(find.text('Delete estimate'), findsOneWidget);
+    expect(find.byTooltip('Delete estimate'), findsOneWidget);
   });
 }

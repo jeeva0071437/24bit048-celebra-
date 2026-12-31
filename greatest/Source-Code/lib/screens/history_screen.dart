@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../models/harvest_calculation.dart';
 import '../providers/calculations_controller.dart';
 import '../utils/formatters.dart';
-import '../widgets/calculation_detail_sheet.dart';
 import '../widgets/calculation_list_tile.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/theme_mode_sheet.dart';
+import 'estimate_detail_screen.dart';
 
 /// Searchable directory of saved estimates with sorting and roof category filters.
 class HistoryScreen extends StatefulWidget {
@@ -95,14 +95,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
   }
 
-  void _openDetailSheet(HarvestCalculation calculation) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => CalculationDetailSheet(
-        calculation: calculation,
-        unitSystem: widget.unitSystem,
-        onDelete: () => _deleteWithUndo(calculation),
+  void _openDetailPage(HarvestCalculation calculation) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EstimateDetailScreen(
+          calculationId: calculation.id,
+          calculationsController: widget.calculationsController,
+          unitSystem: widget.unitSystem,
+          onDelete: () => _deleteWithUndo(calculation),
+        ),
       ),
     );
   }
@@ -330,7 +331,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               ),
                               trailingCaption:
                                   'Tank ${AppFormatters.formatVolume(entry.recommendedTankLiters.toDouble(), widget.unitSystem)}',
-                              onTap: () => _openDetailSheet(entry),
+                              onTap: () => _openDetailPage(entry),
                             ),
                           );
                         },
