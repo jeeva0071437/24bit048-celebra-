@@ -143,6 +143,12 @@ class SettingsController extends ChangeNotifier {
     await _persist();
   }
 
+  Future<void> replaceAll(AppSettings settings) async {
+    _settings = settings;
+    notifyListeners();
+    await _persist();
+  }
+
   Future<void> _recordSettingChange(String title, String details) async {
     if (!_settings.activityLoggingEnabled) {
       return;

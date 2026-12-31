@@ -364,6 +364,14 @@ class CalculationsController extends ChangeNotifier {
     );
   }
 
+  Future<void> replaceAll(List<HarvestCalculation> items) async {
+    _calculations
+      ..clear()
+      ..addAll(items);
+    notifyListeners();
+    await _persist();
+  }
+
   /// Adds representative household estimates so users can explore filters and KPIs.
   Future<void> loadSampleEstimates({DateTime? now}) async {
     final anchor = now ?? DateTime.now();

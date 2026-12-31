@@ -9,6 +9,7 @@ import '../providers/profile_controller.dart';
 import '../providers/scheduled_events_controller.dart';
 import '../providers/settings_controller.dart';
 import 'activity_log_screen.dart';
+import 'backup_export_screen.dart';
 import 'profile_screen.dart';
 
 /// Persistent 5th tab screen for theme, reminders, language, storage, privacy, and About.
@@ -362,18 +363,42 @@ class SettingsScreen extends StatelessWidget {
                         subtitle: Text(
                           '$logCount timestamped ${logCount == 1 ? 'entry' : 'entries'}',
                         ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => ActivityLogScreen(
-                                activityLogController: activityLogController!,
-                              ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ActivityLogScreen(
+                              activityLogController: activityLogController!,
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                        );
+                      },
+                    ),
                     ],
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: Icon(
+                        Icons.import_export_outlined,
+                        color: colors.primary,
+                      ),
+                      title: const Text('Backup & export'),
+                      subtitle: const Text('JSON backup/restore • CSV • PDF'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => BackupExportScreen(
+                              calculationsController: calculationsController,
+                              settingsController: settingsController,
+                              eventsController: eventsController,
+                              checklistController: checklistController,
+                              profileController: profileController,
+                              activityLogController: activityLogController,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                     const Divider(height: 1),
                     if (savedCount == 0)
                       ListTile(

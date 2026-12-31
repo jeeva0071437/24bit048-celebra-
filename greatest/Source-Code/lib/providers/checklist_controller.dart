@@ -174,6 +174,20 @@ class ChecklistController extends ChangeNotifier {
     );
   }
 
+  Future<void> replaceAll({
+    required Set<String> completedIds,
+    required List<ChecklistItem> customItems,
+  }) async {
+    _completedIds
+      ..clear()
+      ..addAll(completedIds);
+    _customItems
+      ..clear()
+      ..addAll(customItems);
+    notifyListeners();
+    await _persist();
+  }
+
   Future<void> _persist() async {
     final storage = _storage;
     if (storage == null) {

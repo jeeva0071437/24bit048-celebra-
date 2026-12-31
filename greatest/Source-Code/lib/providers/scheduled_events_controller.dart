@@ -344,6 +344,15 @@ class ScheduledEventsController extends ChangeNotifier {
     await _persist();
   }
 
+  Future<void> replaceAll(List<ScheduledEvent> items) async {
+    _events
+      ..clear()
+      ..addAll(items);
+    _lastUndo = null;
+    notifyListeners();
+    await _persist();
+  }
+
   Future<void> loadSampleEvents({DateTime? now}) async {
     final anchor = now ?? DateTime.now();
     final today = DateTime(anchor.year, anchor.month, anchor.day);
