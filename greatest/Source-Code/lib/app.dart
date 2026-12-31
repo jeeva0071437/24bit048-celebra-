@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'providers/calculations_controller.dart';
 import 'providers/settings_controller.dart';
 import 'routes/app_tabs.dart';
 import 'screens/calculator_screen.dart';
@@ -15,12 +16,14 @@ class RainWaterApp extends StatefulWidget {
   const RainWaterApp({
     super.key,
     this.settingsController,
+    this.calculationsController,
     this.enableSplash = true,
     this.enableOnboarding = true,
     this.splashDuration = const Duration(milliseconds: 1200),
   });
 
   final SettingsController? settingsController;
+  final CalculationsController? calculationsController;
   final bool enableSplash;
   final bool enableOnboarding;
   final Duration splashDuration;
@@ -31,7 +34,9 @@ class RainWaterApp extends StatefulWidget {
 
 class _RainWaterAppState extends State<RainWaterApp> {
   late final SettingsController _settingsController;
-  late final bool _ownsController;
+  late final bool _ownsSettingsController;
+  late final CalculationsController _calculationsController;
+  late final bool _ownsCalculationsController;
   late bool _showSplash;
   late bool _showOnboarding;
   int _selectedIndex = AppTabs.home;
@@ -39,8 +44,11 @@ class _RainWaterAppState extends State<RainWaterApp> {
   @override
   void initState() {
     super.initState();
-    _ownsController = widget.settingsController == null;
+    _ownsSettingsController = widget.settingsController == null;
     _settingsController = widget.settingsController ?? SettingsController();
+    _ownsCalculationsController = widget.calculationsController == null;
+    _calculationsController =
+        widget.calculationsController ?? CalculationsController();
     _showSplash = widget.enableSplash;
     _showOnboarding =
         widget.enableOnboarding && !_settingsController.hasCompletedOnboarding;
@@ -48,8 +56,11 @@ class _RainWaterAppState extends State<RainWaterApp> {
 
   @override
   void dispose() {
-    if (_ownsController) {
+    if (_ownsSettingsController) {
       _settingsController.dispose();
+    }
+    if (_ownsCalculationsController) {
+      _calculationsController.dispose();
     }
     super.dispose();
   }
@@ -104,6 +115,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
       listenable: _settingsController,
       builder: (context, _) {
         final themeMode = _settingsController.themeMode;
+        final unitSystem = _settingsController.unitSystem;
 
         return MaterialApp(
           title: 'RainWater Calculator',
@@ -132,6 +144,8 @@ class _RainWaterAppState extends State<RainWaterApp> {
 
                           final destinations = <Widget>[
                             DashboardScreen(
+                              calculationsController: _calculationsController,
+                              unitSystem: unitSystem,
                               themeMode: themeMode,
                               onOpenThemeSettings: openSettings,
                               onCalculate: () => setState(

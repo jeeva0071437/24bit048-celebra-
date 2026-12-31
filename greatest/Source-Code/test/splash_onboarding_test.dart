@@ -125,6 +125,11 @@ void main() {
       ),
     );
 
+    await tester.scrollUntilVisible(
+      find.text('Theme mode'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Theme mode'));
     await tester.pumpAndSettle();
 
