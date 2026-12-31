@@ -145,6 +145,66 @@ class ScheduledEventsController extends ChangeNotifier {
     await _persist();
   }
 
+  Future<void> addHelper(
+    String eventId, {
+    required String name,
+    required HelperRole role,
+    RsvpStatus rsvp = RsvpStatus.pending,
+  }) async {
+    final trimmed = name.trim();
+    final index = _events.indexWhere((event) => event.id == eventId);
+    if (index == -1 || trimmed.isEmpty) {
+      return;
+    }
+    final existing = _events[index];
+    final helper = EventHelper(
+      id: 'hlp_${DateTime.now().microsecondsSinceEpoch}',
+      name: trimmed,
+      role: role,
+      rsvp: rsvp,
+    );
+    _events[index] = existing.copyWith(
+      helpers: <EventHelper>[...existing.helpers, helper],
+    );
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> updateHelperRsvp(
+    String eventId,
+    String helperId,
+    RsvpStatus rsvp,
+  ) async {
+    final index = _events.indexWhere((event) => event.id == eventId);
+    if (index == -1) {
+      return;
+    }
+    final existing = _events[index];
+    final updatedHelpers = existing.helpers
+        .map(
+          (helper) => helper.id == helperId
+              ? helper.copyWith(rsvp: rsvp)
+              : helper,
+        )
+        .toList();
+    _events[index] = existing.copyWith(helpers: updatedHelpers);
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> removeHelper(String eventId, String helperId) async {
+    final index = _events.indexWhere((event) => event.id == eventId);
+    if (index == -1) {
+      return;
+    }
+    final existing = _events[index];
+    final updatedHelpers =
+        existing.helpers.where((helper) => helper.id != helperId).toList();
+    _events[index] = existing.copyWith(helpers: updatedHelpers);
+    notifyListeners();
+    await _persist();
+  }
+
   Future<ScheduledEvent?> removeById(String id) async {
     final index = _events.indexWhere((event) => event.id == id);
     if (index == -1) {
@@ -178,6 +238,20 @@ class ScheduledEventsController extends ChangeNotifier {
         priority: EventPriority.high,
         linkedCalculationId: 'sample_main_roof',
         dueDate: today.subtract(const Duration(days: 3)),
+        helpers: const <EventHelper>[
+          EventHelper(
+            id: 'hlp_asha',
+            name: 'Asha',
+            role: HelperRole.coordinator,
+            rsvp: RsvpStatus.confirmed,
+          ),
+          EventHelper(
+            id: 'hlp_ravi',
+            name: 'Ravi',
+            role: HelperRole.roof,
+            rsvp: RsvpStatus.pending,
+          ),
+        ],
         notes: 'Check downspout elbow for trapped leaves.',
       ),
       ScheduledEvent(

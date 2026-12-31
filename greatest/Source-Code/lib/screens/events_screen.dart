@@ -86,6 +86,17 @@ class EventsScreen extends StatelessWidget {
     );
   }
 
+  void _openHelpersSheet(BuildContext context, ScheduledEvent event) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => HelperRosterSheet(
+        eventId: event.id,
+        eventsController: eventsController,
+      ),
+    );
+  }
+
   void _openLinkedEstimate(BuildContext context, String calcId) {
     final calcController = calculationsController;
     if (calcController == null) {
@@ -425,6 +436,20 @@ class EventsScreen extends StatelessWidget {
                                               linkedCalc.id,
                                             ),
                                           ),
+                                        ActionChip(
+                                          avatar: const Icon(
+                                            Icons.group_outlined,
+                                            size: 16,
+                                          ),
+                                          label: Text(
+                                            event.helpers.isEmpty
+                                                ? 'Assign helpers'
+                                                : '${event.confirmedHelperCount}/${event.helpers.length} confirmed',
+                                          ),
+                                          visualDensity: VisualDensity.compact,
+                                          onPressed: () =>
+                                              _openHelpersSheet(context, event),
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -480,6 +505,221 @@ class _SummaryPill extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Modal sheet for managing helper assignment, family roles, and RSVP status.
+class HelperRosterSheet extends StatefulWidget {
+  const HelperRosterSheet({
+    super.key,
+    required this.eventId,
+    required this.eventsController,
+  });
+
+  final String eventId;
+  final ScheduledEventsController eventsController;
+
+  @override
+  State<HelperRosterSheet> createState() => _HelperRosterSheetState();
+}
+
+class _HelperRosterSheetState extends State<HelperRosterSheet> {
+  final TextEditingController _nameController = TextEditingController();
+  HelperRole _selectedRole = HelperRole.coordinator;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _assignHelper() async {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      return;
+    }
+    await widget.eventsController.addHelper(
+      widget.eventId,
+      name: name,
+      role: _selectedRole,
+    );
+    _nameController.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return ListenableBuilder(
+      listenable: widget.eventsController,
+      builder: (context, _) {
+        final matches = widget.eventsController.events
+            .where((event) => event.id == widget.eventId);
+        if (matches.isEmpty) {
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('Event no longer available'),
+          );
+        }
+        final event = matches.first;
+
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + bottomInset),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Helpers & RSVP', style: theme.textTheme.titleLarge),
+                const SizedBox(height: 2),
+                Text(
+                  event.title,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SummaryPill(
+                        label: 'Confirmed',
+                        value: '${event.confirmedHelperCount}',
+                        color: colors.primaryContainer,
+                        onColor: colors.onPrimaryContainer,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SummaryPill(
+                        label: 'Pending',
+                        value: '${event.pendingHelperCount}',
+                        color: colors.secondaryContainer,
+                        onColor: colors.onSecondaryContainer,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SummaryPill(
+                        label: 'Declined',
+                        value: '${event.declinedHelperCount}',
+                        color: colors.errorContainer,
+                        onColor: colors.onErrorContainer,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _nameController,
+                  onSubmitted: (_) => _assignHelper(),
+                  decoration: const InputDecoration(
+                    labelText: 'Member or helper name',
+                    hintText: 'e.g. Meera',
+                    prefixIcon: Icon(Icons.person_add_alt_1_outlined),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<HelperRole>(
+                        initialValue: _selectedRole,
+                        decoration: const InputDecoration(
+                          labelText: 'Role',
+                        ),
+                        items: HelperRole.values
+                            .map(
+                              (role) => DropdownMenuItem<HelperRole>(
+                                value: role,
+                                child: Text(role.label),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() => _selectedRole = value);
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    FilledButton(
+                      onPressed: _assignHelper,
+                      child: const Text('Assign'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                if (event.helpers.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      'No helpers assigned yet.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  )
+                else
+                  ...event.helpers.map(
+                    (helper) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Card(
+                        child: ListTile(
+                          title: Text(
+                            helper.name,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: Text(helper.role.label),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              PopupMenuButton<RsvpStatus>(
+                                tooltip: 'Update RSVP for ${helper.name}',
+                                initialValue: helper.rsvp,
+                                onSelected: (status) =>
+                                    widget.eventsController.updateHelperRsvp(
+                                  event.id,
+                                  helper.id,
+                                  status,
+                                ),
+                                itemBuilder: (_) => RsvpStatus.values
+                                    .map(
+                                      (status) => PopupMenuItem<RsvpStatus>(
+                                        value: status,
+                                        child: Text(status.label),
+                                      ),
+                                    )
+                                    .toList(),
+                                child: Chip(
+                                  label: Text(helper.rsvp.label),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Remove ${helper.name}',
+                                onPressed: () => widget.eventsController
+                                    .removeHelper(event.id, helper.id),
+                                icon: const Icon(Icons.close, size: 18),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
