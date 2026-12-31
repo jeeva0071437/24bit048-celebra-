@@ -6,6 +6,7 @@ import '../utils/formatters.dart';
 import '../widgets/calculation_list_tile.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/theme_mode_sheet.dart';
+import 'calculator_screen.dart';
 import 'estimate_detail_screen.dart';
 
 /// Searchable directory of saved estimates with sorting and roof category filters.
@@ -93,6 +94,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
         );
       }
     }
+  }
+
+  void _editEstimate(HarvestCalculation calculation) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CalculatorScreen(
+          calculationsController: widget.calculationsController,
+          editingCalculation: calculation,
+          unitSystem: widget.unitSystem,
+        ),
+      ),
+    );
   }
 
   void _openDetailPage(HarvestCalculation calculation) {
@@ -351,6 +364,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               isFavorite: entry.isFavorite,
                               onToggleFavorite: () =>
                                   controller.toggleFavorite(entry.id),
+                              onEdit: () => _editEstimate(entry),
+                              onDelete: () => _deleteWithUndo(entry),
                               onTap: () => _openDetailPage(entry),
                             ),
                           );

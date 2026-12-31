@@ -11,6 +11,8 @@ class CalculationListTile extends StatelessWidget {
     this.leadingIcon = Icons.water_drop_outlined,
     this.isFavorite = false,
     this.onToggleFavorite,
+    this.onEdit,
+    this.onDelete,
     this.onTap,
   });
 
@@ -21,6 +23,8 @@ class CalculationListTile extends StatelessWidget {
   final IconData leadingIcon;
   final bool isFavorite;
   final VoidCallback? onToggleFavorite;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
   final VoidCallback? onTap;
 
   @override
@@ -90,6 +94,48 @@ class CalculationListTile extends StatelessWidget {
                   isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
                   color: isFavorite ? colors.tertiary : colors.onSurfaceVariant,
                 ),
+              ),
+            if (onEdit != null || onDelete != null)
+              PopupMenuButton<String>(
+                tooltip: 'More options',
+                onSelected: (value) {
+                  if (value == 'edit') {
+                    onEdit?.call();
+                  } else if (value == 'delete') {
+                    onDelete?.call();
+                  }
+                },
+                itemBuilder: (context) => <PopupMenuEntry<String>>[
+                  if (onEdit != null)
+                    const PopupMenuItem<String>(
+                      value: 'edit',
+                      child: Row(
+                        children: [
+                          Icon(Icons.edit_outlined, size: 18),
+                          SizedBox(width: 10),
+                          Text('Edit estimate'),
+                        ],
+                      ),
+                    ),
+                  if (onDelete != null)
+                    PopupMenuItem<String>(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.delete_outline,
+                            size: 18,
+                            color: colors.error,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Delete estimate',
+                            style: TextStyle(color: colors.error),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
           ],
         ),

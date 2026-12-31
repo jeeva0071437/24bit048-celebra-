@@ -32,11 +32,12 @@ class _PreviewOutput {
   final double? estimatedSupplyDays;
 }
 
-/// Validated rainwater calculation form with live preview and local persistence.
+/// Validated rainwater calculation form with create/edit modes and local storage.
 class CalculatorScreen extends StatefulWidget {
   const CalculatorScreen({
     super.key,
     required this.calculationsController,
+    this.editingCalculation,
     this.unitSystem = UnitSystem.metric,
     this.onUnitSystemChanged,
     this.themeMode = ThemeMode.system,
@@ -44,6 +45,7 @@ class CalculatorScreen extends StatefulWidget {
   });
 
   final CalculationsController calculationsController;
+  final HarvestCalculation? editingCalculation;
   final UnitSystem unitSystem;
   final ValueChanged<UnitSystem>? onUnitSystemChanged;
   final ThemeMode themeMode;
@@ -68,10 +70,38 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   bool _applyFirstFlush = true;
   bool _submittedOnce = false;
 
+  bool get _isEditing => widget.editingCalculation != null;
+
   @override
   void initState() {
     super.initState();
     _unitSystem = widget.unitSystem;
+    final existing = widget.editingCalculation;
+    if (existing != null) {
+      final isImperial = _unitSystem == UnitSystem.imperial;
+      _labelController.text = existing.label;
+      _areaController.text = (isImperial
+              ? UnitConverter.sqMetersToSqFeet(existing.roofAreaSqMeters)
+              : existing.roofAreaSqMeters)
+          .toStringAsFixed(isImperial ? 1 : 0);
+      _rainfallController.text = (isImperial
+              ? UnitConverter.mmToInches(existing.rainfallMm)
+              : existing.rainfallMm)
+          .toStringAsFixed(isImperial ? 2 : 1);
+      if (existing.householdSize != null) {
+        _householdController.text = '${existing.householdSize}';
+      }
+      if (existing.dailyLitersPerPerson != null) {
+        _dailyUsageController.text = (isImperial
+                ? UnitConverter.litersToGallons(existing.dailyLitersPerPerson!)
+                : existing.dailyLitersPerPerson!)
+            .toStringAsFixed(0);
+      }
+      _notesController.text = existing.notes;
+      _rainfallPeriod = existing.rainfallPeriod;
+      _roofType = existing.roofType;
+      _applyFirstFlush = existing.applyFirstFlush;
+    }
   }
 
   @override
@@ -171,6 +201,36 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       return;
     }
 
+    final existing = widget.editingCalculation;
+    if (existing != null) {
+      final updated = existing.copyWith(
+        label: _labelController.text.trim(),
+        roofAreaSqMeters: preview.roofAreaSqMeters,
+        rainfallMm: preview.rainfallMm,
+        rainfallPeriod: _rainfallPeriod,
+        roofType: _roofType,
+        applyFirstFlush: _applyFirstFlush,
+        householdSize: preview.householdSize,
+        dailyLitersPerPerson: preview.dailyLitersPerPerson,
+        harvestableLiters: preview.harvestableLiters,
+        recommendedTankLiters: preview.recommendedTankLiters,
+        firstFlushLiters: preview.firstFlushLiters,
+        estimatedSupplyDays: preview.estimatedSupplyDays,
+        notes: _notesController.text.trim(),
+      );
+      await widget.calculationsController.updateCalculation(updated);
+      if (!mounted) {
+        return;
+      }
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(content: Text('Updated "${updated.label}"')),
+      );
+      return;
+    }
+
     final calc = HarvestCalculation(
       id: 'calc_${DateTime.now().microsecondsSinceEpoch}',
       label: _labelController.text.trim(),
@@ -252,7 +312,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Rainwater calculator'),
+        title: Text(_isEditing ? 'Edit estimate' : 'Rainwater calculator'),
         actions: [
           if (widget.onOpenThemeSettings != null)
             IconButton(
@@ -269,7 +329,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             ? AutovalidateMode.onUserInteraction
             : AutovalidateMode.disabled,
         child: ListView(
-          key: const PageStorageKey<String>('calculator_form'),
+          key: _isEditing
+              ? null
+              : const PageStorageKey<String>('calculator_form'),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
             SizedBox(
@@ -480,15 +542,19 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             Row(
               children: [
                 OutlinedButton(
-                  onPressed: _resetForm,
-                  child: const Text('Reset'),
+                  onPressed: _isEditing
+                      ? () => Navigator.of(context).pop()
+                      : _resetForm,
+                  child: Text(_isEditing ? 'Cancel' : 'Reset'),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: _saveEstimate,
                     icon: const Icon(Icons.save_outlined),
-                    label: const Text('Save estimate'),
+                    label: Text(
+                      _isEditing ? 'Update estimate' : 'Save estimate',
+                    ),
                   ),
                 ),
               ],

@@ -239,6 +239,10 @@ class CalculationsController extends ChangeNotifier {
     await _persist();
   }
 
+  Future<void> updateCalculation(HarvestCalculation updated) async {
+    await _replace(updated);
+  }
+
   Future<void> restore(HarvestCalculation calculation) async {
     if (_calculations.any((entry) => entry.id == calculation.id)) {
       return;

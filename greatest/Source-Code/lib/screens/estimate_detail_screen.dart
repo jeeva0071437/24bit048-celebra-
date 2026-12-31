@@ -4,6 +4,7 @@ import '../models/harvest_calculation.dart';
 import '../providers/calculations_controller.dart';
 import '../utils/formatters.dart';
 import '../widgets/kpi_stat_card.dart';
+import 'calculator_screen.dart';
 
 class _MilestoneSpec {
   const _MilestoneSpec({
@@ -222,6 +223,21 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                       ? colors.tertiary
                       : colors.onSurfaceVariant,
                 ),
+              ),
+              IconButton(
+                tooltip: 'Edit estimate',
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CalculatorScreen(
+                        calculationsController: controller,
+                        editingCalculation: calc,
+                        unitSystem: widget.unitSystem,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.edit_outlined),
               ),
               IconButton(
                 tooltip: 'Delete estimate',
