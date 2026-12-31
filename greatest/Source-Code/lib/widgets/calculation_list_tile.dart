@@ -9,6 +9,8 @@ class CalculationListTile extends StatelessWidget {
     this.trailingValue,
     this.trailingCaption,
     this.leadingIcon = Icons.water_drop_outlined,
+    this.isFavorite = false,
+    this.onToggleFavorite,
     this.onTap,
   });
 
@@ -17,6 +19,8 @@ class CalculationListTile extends StatelessWidget {
   final String? trailingValue;
   final String? trailingCaption;
   final IconData leadingIcon;
+  final bool isFavorite;
+  final VoidCallback? onToggleFavorite;
   final VoidCallback? onTap;
 
   @override
@@ -54,9 +58,11 @@ class CalculationListTile extends StatelessWidget {
                   color: colors.onSurfaceVariant,
                 ),
               ),
-        trailing: trailingValue == null
-            ? null
-            : Column(
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (trailingValue != null)
+              Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -76,6 +82,17 @@ class CalculationListTile extends StatelessWidget {
                     ),
                 ],
               ),
+            if (onToggleFavorite != null)
+              IconButton(
+                tooltip: isFavorite ? 'Remove favorite' : 'Add to favorites',
+                onPressed: onToggleFavorite,
+                icon: Icon(
+                  isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+                  color: isFavorite ? colors.tertiary : colors.onSurfaceVariant,
+                ),
+              ),
+          ],
+        ),
         onTap: onTap,
       ),
     );

@@ -84,7 +84,10 @@ void main() {
     expect(find.text('4 estimates'), findsOneWidget);
 
     // Category filter chip
-    await tester.tap(find.widgetWithText(FilterChip, 'Clay / Tile'));
+    final clayChip = find.widgetWithText(FilterChip, 'Clay / Tile');
+    await tester.ensureVisible(clayChip);
+    await tester.pumpAndSettle();
+    await tester.tap(clayChip);
     await tester.pumpAndSettle();
     expect(find.text('1 estimate'), findsOneWidget);
     expect(find.text('Back patio clay tile'), findsOneWidget);
@@ -97,7 +100,19 @@ void main() {
     expect(controller.sortOption, CalculationSortOption.nameAsc);
 
     // Reset back to All and delete + Undo via detail sheet
-    await tester.tap(find.widgetWithText(FilterChip, 'All'));
+    final chipScrollable = find.descendant(
+      of: find.byType(ListView).first,
+      matching: find.byType(Scrollable),
+    );
+    final allChip = find.widgetWithText(FilterChip, 'All');
+    await tester.scrollUntilVisible(
+      allChip,
+      -200,
+      scrollable: chipScrollable,
+    );
+    await tester.ensureVisible(allChip);
+    await tester.pumpAndSettle();
+    await tester.tap(allChip);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Back patio clay tile'));
     await tester.pumpAndSettle();

@@ -52,7 +52,7 @@ void main() {
 
     await tester.tap(find.text('Guide'));
     await tester.pumpAndSettle();
-    expect(find.text('Harvesting tips'), findsOneWidget);
+    expect(find.text('Reusable checklists'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
 
     await tester.tap(find.text('Settings'));

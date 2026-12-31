@@ -210,6 +210,20 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
             title: Text(calc.label),
             actions: [
               IconButton(
+                tooltip: calc.isFavorite
+                    ? 'Remove favorite'
+                    : 'Add to favorites',
+                onPressed: () => controller.toggleFavorite(calc.id),
+                icon: Icon(
+                  calc.isFavorite
+                      ? Icons.star_rounded
+                      : Icons.star_outline_rounded,
+                  color: calc.isFavorite
+                      ? colors.tertiary
+                      : colors.onSurfaceVariant,
+                ),
+              ),
+              IconButton(
                 tooltip: 'Delete estimate',
                 onPressed: _handleDelete,
                 icon: Icon(Icons.delete_outline, color: colors.error),

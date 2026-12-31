@@ -28,15 +28,23 @@ class CalculationsController extends ChangeNotifier {
   final List<HarvestCalculation> _calculations = <HarvestCalculation>[];
   RoofType? _selectedRoofFilter;
   RoofType? _directoryRoofFilter;
+  bool _favoritesOnly = false;
   String _searchQuery = '';
   CalculationSortOption _sortOption = CalculationSortOption.newest;
 
   List<HarvestCalculation> get calculations =>
       List<HarvestCalculation>.unmodifiable(_calculations);
 
+  List<HarvestCalculation> get favoriteCalculations =>
+      List<HarvestCalculation>.unmodifiable(
+        _calculations.where((entry) => entry.isFavorite),
+      );
+
   RoofType? get selectedRoofFilter => _selectedRoofFilter;
 
   RoofType? get directoryRoofFilter => _directoryRoofFilter;
+
+  bool get favoritesOnly => _favoritesOnly;
 
   String get searchQuery => _searchQuery;
 
@@ -68,6 +76,9 @@ class CalculationsController extends ChangeNotifier {
     final filter = _directoryRoofFilter;
 
     final items = _calculations.where((entry) {
+      if (_favoritesOnly && !entry.isFavorite) {
+        return false;
+      }
       if (filter != null && entry.roofType != filter) {
         return false;
       }
@@ -161,6 +172,14 @@ class CalculationsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setFavoritesOnly(bool value) {
+    if (_favoritesOnly == value) {
+      return;
+    }
+    _favoritesOnly = value;
+    notifyListeners();
+  }
+
   void setSearchQuery(String query) {
     if (_searchQuery == query) {
       return;
@@ -180,11 +199,13 @@ class CalculationsController extends ChangeNotifier {
   void resetDirectoryFilters() {
     if (_searchQuery.isEmpty &&
         _directoryRoofFilter == null &&
+        !_favoritesOnly &&
         _sortOption == CalculationSortOption.newest) {
       return;
     }
     _searchQuery = '';
     _directoryRoofFilter = null;
+    _favoritesOnly = false;
     _sortOption = CalculationSortOption.newest;
     notifyListeners();
   }
@@ -289,6 +310,14 @@ class CalculationsController extends ChangeNotifier {
     await _replace(existing.copyWith(completedMilestoneIds: next));
   }
 
+  Future<void> toggleFavorite(String id) async {
+    final existing = findById(id);
+    if (existing == null) {
+      return;
+    }
+    await _replace(existing.copyWith(isFavorite: !existing.isFavorite));
+  }
+
   Future<HarvestCalculation?> removeById(String id) async {
     final index = _calculations.indexWhere((entry) => entry.id == id);
     if (index == -1) {
@@ -337,6 +366,7 @@ class CalculationsController extends ChangeNotifier {
           ),
         ],
         completedMilestoneIds: const <String>['measured', 'tank_selected'],
+        isFavorite: true,
       ),
       _buildSample(
         id: 'sample_garage',
@@ -400,6 +430,7 @@ class CalculationsController extends ChangeNotifier {
     String notes = '',
     List<EstimateReminder> reminders = const <EstimateReminder>[],
     List<String> completedMilestoneIds = const <String>[],
+    bool isFavorite = false,
   }) {
     final harvestable = RainwaterCalculatorService.estimateHarvestableLiters(
       roofAreaSqMeters: roofAreaSqMeters,
@@ -436,6 +467,7 @@ class CalculationsController extends ChangeNotifier {
       notes: notes,
       reminders: reminders,
       completedMilestoneIds: completedMilestoneIds,
+      isFavorite: isFavorite,
     );
   }
 

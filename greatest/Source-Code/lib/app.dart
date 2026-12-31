@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'providers/calculations_controller.dart';
+import 'providers/checklist_controller.dart';
 import 'providers/settings_controller.dart';
 import 'routes/app_tabs.dart';
 import 'screens/calculator_screen.dart';
@@ -18,6 +19,7 @@ class RainWaterApp extends StatefulWidget {
     super.key,
     this.settingsController,
     this.calculationsController,
+    this.checklistController,
     this.enableSplash = true,
     this.enableOnboarding = true,
     this.splashDuration = const Duration(milliseconds: 1200),
@@ -25,6 +27,7 @@ class RainWaterApp extends StatefulWidget {
 
   final SettingsController? settingsController;
   final CalculationsController? calculationsController;
+  final ChecklistController? checklistController;
   final bool enableSplash;
   final bool enableOnboarding;
   final Duration splashDuration;
@@ -38,6 +41,8 @@ class _RainWaterAppState extends State<RainWaterApp> {
   late final bool _ownsSettingsController;
   late final CalculationsController _calculationsController;
   late final bool _ownsCalculationsController;
+  late final ChecklistController _checklistController;
+  late final bool _ownsChecklistController;
   late bool _showSplash;
   late bool _showOnboarding;
   int _selectedIndex = AppTabs.home;
@@ -50,6 +55,8 @@ class _RainWaterAppState extends State<RainWaterApp> {
     _ownsCalculationsController = widget.calculationsController == null;
     _calculationsController =
         widget.calculationsController ?? CalculationsController();
+    _ownsChecklistController = widget.checklistController == null;
+    _checklistController = widget.checklistController ?? ChecklistController();
     _showSplash = widget.enableSplash;
     _showOnboarding =
         widget.enableOnboarding && !_settingsController.hasCompletedOnboarding;
@@ -62,6 +69,9 @@ class _RainWaterAppState extends State<RainWaterApp> {
     }
     if (_ownsCalculationsController) {
       _calculationsController.dispose();
+    }
+    if (_ownsChecklistController) {
+      _checklistController.dispose();
     }
     super.dispose();
   }
@@ -164,6 +174,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
                               onOpenThemeSettings: openSettings,
                             ),
                             GuideScreen(
+                              checklistController: _checklistController,
                               themeMode: themeMode,
                               onOpenThemeSettings: openSettings,
                             ),

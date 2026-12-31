@@ -129,9 +129,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
       builder: (context, _) {
         final items = controller.directoryCalculations;
         final activeFilter = controller.directoryRoofFilter;
+        final favoritesOnly = controller.favoritesOnly;
         final sortOption = controller.sortOption;
         final hasActiveQueryOrFilter =
-            controller.searchQuery.trim().isNotEmpty || activeFilter != null;
+            controller.searchQuery.trim().isNotEmpty ||
+                activeFilter != null ||
+                favoritesOnly;
 
         return Scaffold(
           appBar: AppBar(
@@ -181,6 +184,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        avatar: Icon(
+                          favoritesOnly
+                              ? Icons.star_rounded
+                              : Icons.star_outline_rounded,
+                          size: 18,
+                        ),
+                        label: const Text('Favourites'),
+                        selected: favoritesOnly,
+                        onSelected: controller.setFavoritesOnly,
+                      ),
+                    ),
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: FilterChip(
@@ -331,6 +348,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               ),
                               trailingCaption:
                                   'Tank ${AppFormatters.formatVolume(entry.recommendedTankLiters.toDouble(), widget.unitSystem)}',
+                              isFavorite: entry.isFavorite,
+                              onToggleFavorite: () =>
+                                  controller.toggleFavorite(entry.id),
                               onTap: () => _openDetailPage(entry),
                             ),
                           );

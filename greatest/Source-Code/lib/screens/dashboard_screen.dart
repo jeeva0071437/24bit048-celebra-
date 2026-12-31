@@ -420,6 +420,9 @@ class DashboardScreen extends StatelessWidget {
                       ),
                       trailingCaption:
                           'Tank ${AppFormatters.formatVolume(entry.recommendedTankLiters.toDouble(), unitSystem)}',
+                      isFavorite: entry.isFavorite,
+                      onToggleFavorite: () =>
+                          calculationsController.toggleFavorite(entry.id),
                       onTap: () => _openDetailPage(context, entry),
                     ),
                   ),

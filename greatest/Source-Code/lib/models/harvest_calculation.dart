@@ -92,6 +92,7 @@ class HarvestCalculation {
     this.notes = '',
     this.reminders = const <EstimateReminder>[],
     this.completedMilestoneIds = const <String>[],
+    this.isFavorite = false,
   });
 
   final String id;
@@ -111,6 +112,7 @@ class HarvestCalculation {
   final String notes;
   final List<EstimateReminder> reminders;
   final List<String> completedMilestoneIds;
+  final bool isFavorite;
 
   HarvestCalculation copyWith({
     String? id,
@@ -130,6 +132,7 @@ class HarvestCalculation {
     String? notes,
     List<EstimateReminder>? reminders,
     List<String>? completedMilestoneIds,
+    bool? isFavorite,
   }) {
     return HarvestCalculation(
       id: id ?? this.id,
@@ -151,6 +154,7 @@ class HarvestCalculation {
       reminders: reminders ?? this.reminders,
       completedMilestoneIds:
           completedMilestoneIds ?? this.completedMilestoneIds,
+      isFavorite: isFavorite ?? this.isFavorite,
     );
   }
 
@@ -173,6 +177,7 @@ class HarvestCalculation {
       'notes': notes,
       'reminders': reminders.map((item) => item.toJson()).toList(),
       'completedMilestoneIds': completedMilestoneIds,
+      'isFavorite': isFavorite,
     };
   }
 
@@ -217,6 +222,7 @@ class HarvestCalculation {
       completedMilestoneIds: rawMilestones is List<dynamic>
           ? rawMilestones.whereType<String>().toList()
           : const <String>[],
+      isFavorite: json['isFavorite'] == true,
     );
   }
 }
