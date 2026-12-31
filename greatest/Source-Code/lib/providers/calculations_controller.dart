@@ -7,27 +7,88 @@ import '../models/harvest_calculation.dart';
 import '../services/local_storage_service.dart';
 import '../services/rainwater_calculator_service.dart';
 
-/// State controller for saved rainwater calculations, filters, and dashboard KPIs.
+/// Sorting modes available in the searchable History directory.
+enum CalculationSortOption {
+  newest('Newest first'),
+  oldest('Oldest first'),
+  highestYield('Highest yield'),
+  largestTank('Largest tank'),
+  nameAsc('Name A–Z');
+
+  const CalculationSortOption(this.label);
+
+  final String label;
+}
+
+/// State controller for saved rainwater calculations, filters, sorting, and KPIs.
 class CalculationsController extends ChangeNotifier {
   CalculationsController({this._storage});
 
   final LocalStorageService? _storage;
   final List<HarvestCalculation> _calculations = <HarvestCalculation>[];
   RoofType? _selectedRoofFilter;
+  RoofType? _directoryRoofFilter;
+  String _searchQuery = '';
+  CalculationSortOption _sortOption = CalculationSortOption.newest;
 
   List<HarvestCalculation> get calculations =>
       List<HarvestCalculation>.unmodifiable(_calculations);
 
   RoofType? get selectedRoofFilter => _selectedRoofFilter;
 
+  RoofType? get directoryRoofFilter => _directoryRoofFilter;
+
+  String get searchQuery => _searchQuery;
+
+  CalculationSortOption get sortOption => _sortOption;
+
   bool get isEmpty => _calculations.isEmpty;
 
   List<HarvestCalculation> get filteredCalculations {
     final filter = _selectedRoofFilter;
     final items = filter == null
-        ? _calculations
+        ? List<HarvestCalculation>.from(_calculations)
         : _calculations.where((entry) => entry.roofType == filter).toList();
     items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return List<HarvestCalculation>.unmodifiable(items);
+  }
+
+  /// Calculations filtered by directory search, roof category, and sort order.
+  List<HarvestCalculation> get directoryCalculations {
+    final normalizedQuery = _searchQuery.trim().toLowerCase();
+    final filter = _directoryRoofFilter;
+
+    final items = _calculations.where((entry) {
+      if (filter != null && entry.roofType != filter) {
+        return false;
+      }
+      if (normalizedQuery.isEmpty) {
+        return true;
+      }
+      return entry.label.toLowerCase().contains(normalizedQuery) ||
+          entry.roofType.label.toLowerCase().contains(normalizedQuery) ||
+          entry.rainfallPeriod.label.toLowerCase().contains(normalizedQuery);
+    }).toList();
+
+    switch (_sortOption) {
+      case CalculationSortOption.newest:
+        items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      case CalculationSortOption.oldest:
+        items.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      case CalculationSortOption.highestYield:
+        items.sort(
+          (a, b) => b.harvestableLiters.compareTo(a.harvestableLiters),
+        );
+      case CalculationSortOption.largestTank:
+        items.sort(
+          (a, b) => b.recommendedTankLiters.compareTo(a.recommendedTankLiters),
+        );
+      case CalculationSortOption.nameAsc:
+        items.sort(
+          (a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()),
+        );
+    }
+
     return List<HarvestCalculation>.unmodifiable(items);
   }
 
@@ -83,6 +144,42 @@ class CalculationsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setDirectoryRoofFilter(RoofType? roofType) {
+    if (_directoryRoofFilter == roofType) {
+      return;
+    }
+    _directoryRoofFilter = roofType;
+    notifyListeners();
+  }
+
+  void setSearchQuery(String query) {
+    if (_searchQuery == query) {
+      return;
+    }
+    _searchQuery = query;
+    notifyListeners();
+  }
+
+  void setSortOption(CalculationSortOption option) {
+    if (_sortOption == option) {
+      return;
+    }
+    _sortOption = option;
+    notifyListeners();
+  }
+
+  void resetDirectoryFilters() {
+    if (_searchQuery.isEmpty &&
+        _directoryRoofFilter == null &&
+        _sortOption == CalculationSortOption.newest) {
+      return;
+    }
+    _searchQuery = '';
+    _directoryRoofFilter = null;
+    _sortOption = CalculationSortOption.newest;
+    notifyListeners();
+  }
+
   Future<void> load() async {
     final raw = _storage?.readString(AppConstants.calculationsStorageKey);
     if (raw == null || raw.isEmpty) {
@@ -107,6 +204,15 @@ class CalculationsController extends ChangeNotifier {
   }
 
   Future<void> add(HarvestCalculation calculation) async {
+    _calculations.insert(0, calculation);
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> restore(HarvestCalculation calculation) async {
+    if (_calculations.any((entry) => entry.id == calculation.id)) {
+      return;
+    }
     _calculations.insert(0, calculation);
     notifyListeners();
     await _persist();

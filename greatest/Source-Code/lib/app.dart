@@ -158,6 +158,8 @@ class _RainWaterAppState extends State<RainWaterApp> {
                               onOpenThemeSettings: openSettings,
                             ),
                             HistoryScreen(
+                              calculationsController: _calculationsController,
+                              unitSystem: unitSystem,
                               themeMode: themeMode,
                               onOpenThemeSettings: openSettings,
                             ),
