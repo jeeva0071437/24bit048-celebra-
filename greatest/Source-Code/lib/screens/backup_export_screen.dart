@@ -5,18 +5,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/activity_log_entry.dart';
 import '../providers/activity_log_controller.dart';
-import '../providers/calculations_controller.dart';
+import '../providers/birthdays_controller.dart';
 import '../providers/checklist_controller.dart';
 import '../providers/profile_controller.dart';
 import '../providers/scheduled_events_controller.dart';
 import '../providers/settings_controller.dart';
 import '../services/data_export_service.dart';
 
-/// Offline screen for JSON backup/restore and CSV/PDF exports.
+/// Offline screen for JSON backup/restore and CSV/PDF exports in Celebra.
 class BackupExportScreen extends StatefulWidget {
   const BackupExportScreen({
     super.key,
-    required this.calculationsController,
+    required this.birthdaysController,
     required this.settingsController,
     this.eventsController,
     this.checklistController,
@@ -24,7 +24,7 @@ class BackupExportScreen extends StatefulWidget {
     this.activityLogController,
   });
 
-  final CalculationsController calculationsController;
+  final BirthdaysController birthdaysController;
   final SettingsController settingsController;
   final ScheduledEventsController? eventsController;
   final ChecklistController? checklistController;
@@ -42,7 +42,7 @@ class _BackupExportScreenState extends State<BackupExportScreen> {
 
   Future<void> _generateJson() async {
     final jsonText = DataExportService.createJsonBackup(
-      calculationsController: widget.calculationsController,
+      birthdaysController: widget.birthdaysController,
       settingsController: widget.settingsController,
       eventsController: widget.eventsController,
       checklistController: widget.checklistController,
@@ -60,8 +60,8 @@ class _BackupExportScreenState extends State<BackupExportScreen> {
   }
 
   Future<void> _generateCsv() async {
-    final csv = DataExportService.generateCalculationsCsv(
-      widget.calculationsController.calculations,
+    final csv = DataExportService.generateBirthdaysCsv(
+      widget.birthdaysController.birthdays,
     );
     setState(() => _generatedCsv = csv);
 
@@ -69,14 +69,14 @@ class _BackupExportScreenState extends State<BackupExportScreen> {
       await widget.activityLogController?.record(
         category: ActivityCategory.settings,
         title: 'Exported CSV',
-        details: '${widget.calculationsController.calculations.length} rows',
+        details: '${widget.birthdaysController.birthdays.length} rows',
       );
     }
   }
 
   Future<void> _generatePdf() async {
     final bytes = DataExportService.generateReportPdfBytes(
-      calculationsController: widget.calculationsController,
+      birthdaysController: widget.birthdaysController,
       eventsController: widget.eventsController,
       checklistController: widget.checklistController,
       profileController: widget.profileController,
@@ -120,7 +120,7 @@ class _BackupExportScreenState extends State<BackupExportScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Text(
-                      'Paste a RainWater JSON backup below. Existing estimates, '
+                      'Paste a Celebra JSON backup below. Existing birthdays, '
                       'events, and preferences in the backup will be restored.',
                     ),
                     const SizedBox(height: 12),
@@ -129,7 +129,7 @@ class _BackupExportScreenState extends State<BackupExportScreen> {
                       minLines: 4,
                       maxLines: 8,
                       decoration: InputDecoration(
-                        hintText: '{"version": 1, "calculations": [...]}',
+                        hintText: '{"version": 1, "birthdays": [...]}',
                         errorText: errorText,
                       ),
                     ),
@@ -147,7 +147,7 @@ class _BackupExportScreenState extends State<BackupExportScreen> {
                       final result =
                           await DataExportService.restoreFromJsonBackup(
                         controller.text,
-                        calculationsController: widget.calculationsController,
+                        birthdaysController: widget.birthdaysController,
                         settingsController: widget.settingsController,
                         eventsController: widget.eventsController,
                         checklistController: widget.checklistController,
@@ -163,7 +163,7 @@ class _BackupExportScreenState extends State<BackupExportScreen> {
                           ..showSnackBar(
                             SnackBar(
                               content: Text(
-                                'Restored ${result.estimatesRestored} estimates & ${result.eventsRestored} events',
+                                'Restored ${result.birthdaysRestored} birthdays & ${result.eventsRestored} events',
                               ),
                             ),
                           );
@@ -188,7 +188,7 @@ class _BackupExportScreenState extends State<BackupExportScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final estimateCount = widget.calculationsController.calculations.length;
+    final birthdayCount = widget.birthdaysController.birthdays.length;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Backup & export')),
@@ -209,8 +209,8 @@ class _BackupExportScreenState extends State<BackupExportScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Create a portable offline snapshot of your estimates, '
-                    'tasks, checklists, profile, and preferences.',
+                    'Create a portable offline snapshot of your birthdays, '
+                    'events, checklists, profile, and preferences.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
@@ -279,7 +279,7 @@ class _BackupExportScreenState extends State<BackupExportScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Export $estimateCount saved ${estimateCount == 1 ? 'estimate' : 'estimates'} '
+                    'Export $birthdayCount saved ${birthdayCount == 1 ? 'birthday' : 'birthdays'} '
                     'as RFC-4180 CSV for spreadsheets.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.onSurfaceVariant,
@@ -340,8 +340,8 @@ class _BackupExportScreenState extends State<BackupExportScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Build an offline PDF 1.4 summary report with yield KPIs, '
-                    'estimates, and scheduled tasks.',
+                    'Build an offline PDF 1.4 summary report with upcoming birthdays, '
+                    'milestones, and celebration tasks.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),

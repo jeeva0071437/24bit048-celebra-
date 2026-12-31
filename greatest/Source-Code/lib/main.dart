@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'providers/activity_log_controller.dart';
-import 'providers/calculations_controller.dart';
+import 'providers/birthdays_controller.dart';
 import 'providers/checklist_controller.dart';
 import 'providers/profile_controller.dart';
 import 'providers/scheduled_events_controller.dart';
@@ -20,7 +20,7 @@ Future<void> main() async {
     storage: storage,
     activityLog: activityLogController,
   );
-  final calculationsController = CalculationsController(
+  final birthdaysController = BirthdaysController(
     storage: storage,
     activityLog: activityLogController,
   );
@@ -40,16 +40,16 @@ Future<void> main() async {
   await Future.wait<void>(<Future<void>>[
     activityLogController.load(),
     settingsController.load(),
-    calculationsController.load(),
+    birthdaysController.load(),
     checklistController.load(),
     eventsController.load(),
     profileController.load(),
   ]);
 
   runApp(
-    RainWaterApp(
+    CelebraApp(
       settingsController: settingsController,
-      calculationsController: calculationsController,
+      birthdaysController: birthdaysController,
       checklistController: checklistController,
       eventsController: eventsController,
       activityLogController: activityLogController,

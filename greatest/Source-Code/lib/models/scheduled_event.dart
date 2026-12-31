@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Workflow status for a dated task or milestone.
+/// Workflow status for a dated celebration task or milestone.
 enum EventStatus {
   todo('To do', Icons.radio_button_unchecked),
   inProgress('In progress', Icons.timelapse_outlined),
@@ -24,7 +24,7 @@ enum EventKind {
   final IconData icon;
 }
 
-/// Priority level for a dated task or milestone.
+/// Priority level for a dated celebration task or milestone.
 enum EventPriority {
   low('Low', 0),
   medium('Medium', 1),
@@ -36,12 +36,12 @@ enum EventPriority {
   final int weight;
 }
 
-/// Category for a dated rainwater task or seasonal event.
+/// Category for a dated celebration task or event.
 enum EventCategory {
-  inspection('Inspection', Icons.search_outlined),
-  cleaning('Cleaning', Icons.cleaning_services_outlined),
-  filter('Filter', Icons.filter_alt_outlined),
-  seasonal('Seasonal', Icons.calendar_today_outlined);
+  party('Party & Venue', Icons.celebration_outlined),
+  gifts('Gifts & Cards', Icons.card_giftcard_outlined),
+  invites('Invites & Guests', Icons.mail_outline),
+  decor('Cake & Decor', Icons.cake_outlined);
 
   const EventCategory(this.label, this.icon);
 
@@ -49,20 +49,20 @@ enum EventCategory {
   final IconData icon;
 }
 
-/// Family or household member role assigned to a rainwater event.
+/// Family or friend role assigned to a celebration event.
 enum HelperRole {
-  coordinator('Coordinator'),
-  roof('Roof & Gutter'),
-  plumbing('Plumbing & Filter'),
-  tank('Tank & Safety'),
-  observer('Observer');
+  host('Host'),
+  decor('Decor & Setup'),
+  catering('Cake & Food'),
+  music('Music & Games'),
+  guest('Guest');
 
   const HelperRole(this.label);
 
   final String label;
 }
 
-/// Attendance / availability RSVP state for an assigned helper.
+/// Attendance / availability RSVP state for an assigned helper or guest.
 enum RsvpStatus {
   pending('Pending'),
   confirmed('Confirmed'),
@@ -73,7 +73,7 @@ enum RsvpStatus {
   final String label;
 }
 
-/// Household helper assigned to a dated task or milestone.
+/// Family member or helper assigned to a celebration task or event.
 class EventHelper {
   const EventHelper({
     required this.id,
@@ -119,7 +119,7 @@ class EventHelper {
       name: (json['name'] as String?) ?? 'Helper',
       role: HelperRole.values.firstWhere(
         (item) => item.name == rawRole,
-        orElse: () => HelperRole.observer,
+        orElse: () => HelperRole.guest,
       ),
       rsvp: RsvpStatus.values.firstWhere(
         (item) => item.name == rawRsvp,
@@ -129,7 +129,7 @@ class EventHelper {
   }
 }
 
-/// Immutable dated task or milestone stored locally on-device.
+/// Immutable dated celebration task or milestone stored locally on-device.
 class ScheduledEvent {
   const ScheduledEvent({
     required this.id,
@@ -138,7 +138,7 @@ class ScheduledEvent {
     required this.dueDate,
     this.kind = EventKind.task,
     this.priority = EventPriority.medium,
-    this.linkedCalculationId,
+    this.linkedBirthdayId,
     this.helpers = const <EventHelper>[],
     this.notes = '',
     bool isDone = false,
@@ -151,7 +151,7 @@ class ScheduledEvent {
   final DateTime dueDate;
   final EventKind kind;
   final EventPriority priority;
-  final String? linkedCalculationId;
+  final String? linkedBirthdayId;
   final List<EventHelper> helpers;
   final String notes;
   final EventStatus status;
@@ -224,8 +224,8 @@ class ScheduledEvent {
     DateTime? dueDate,
     EventKind? kind,
     EventPriority? priority,
-    String? linkedCalculationId,
-    bool clearLinkedCalculation = false,
+    String? linkedBirthdayId,
+    bool clearLinkedBirthday = false,
     List<EventHelper>? helpers,
     String? notes,
     bool? isDone,
@@ -243,9 +243,9 @@ class ScheduledEvent {
       dueDate: dueDate ?? this.dueDate,
       kind: kind ?? this.kind,
       priority: priority ?? this.priority,
-      linkedCalculationId: clearLinkedCalculation
+      linkedBirthdayId: clearLinkedBirthday
           ? null
-          : (linkedCalculationId ?? this.linkedCalculationId),
+          : (linkedBirthdayId ?? this.linkedBirthdayId),
       helpers: helpers ?? this.helpers,
       notes: notes ?? this.notes,
       status: resolvedStatus,
@@ -261,7 +261,7 @@ class ScheduledEvent {
           .toIso8601String(),
       'kind': kind.name,
       'priority': priority.name,
-      'linkedCalculationId': linkedCalculationId,
+      'linkedBirthdayId': linkedBirthdayId,
       'helpers': helpers.map((h) => h.toJson()).toList(),
       'notes': notes,
       'status': status.name,
@@ -273,7 +273,7 @@ class ScheduledEvent {
     final rawCategory = json['category'];
     final rawKind = json['kind'];
     final rawPriority = json['priority'];
-    final rawLinked = json['linkedCalculationId'];
+    final rawLinked = json['linkedBirthdayId'];
     final rawHelpers = json['helpers'];
     final rawStatus = json['status'];
     final legacyDone = json['isDone'] == true;
@@ -288,10 +288,10 @@ class ScheduledEvent {
 
     return ScheduledEvent(
       id: (json['id'] as String?) ?? '',
-      title: (json['title'] as String?) ?? 'Scheduled task',
+      title: (json['title'] as String?) ?? 'Celebration task',
       category: EventCategory.values.firstWhere(
         (cat) => cat.name == rawCategory,
-        orElse: () => EventCategory.inspection,
+        orElse: () => EventCategory.party,
       ),
       dueDate: DateTime.tryParse((json['dueDate'] as String?) ?? '') ??
           DateTime.now(),
@@ -303,7 +303,7 @@ class ScheduledEvent {
         (item) => item.name == rawPriority,
         orElse: () => EventPriority.medium,
       ),
-      linkedCalculationId:
+      linkedBirthdayId:
           rawLinked is String && rawLinked.isNotEmpty ? rawLinked : null,
       helpers: rawHelpers is List<dynamic>
           ? rawHelpers

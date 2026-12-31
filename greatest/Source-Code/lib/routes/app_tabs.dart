@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Bottom navigation tab index constants and destinations for `RainWaterApp`.
+/// Persistent five-tab bottom navigation destinations for Celebra.
 abstract final class AppTabs {
   static const int home = 0;
-  static const int calculate = 1;
-  static const int history = 2;
-  static const int guide = 3;
+  static const int add = 1;
+  static const int birthdays = 2;
+  static const int events = 3;
   static const int settings = 4;
 
   static const List<NavigationDestination> destinations =
@@ -16,19 +16,19 @@ abstract final class AppTabs {
       label: 'Home',
     ),
     NavigationDestination(
-      icon: Icon(Icons.calculate_outlined),
-      selectedIcon: Icon(Icons.calculate),
-      label: 'Calculate',
+      icon: Icon(Icons.cake_outlined),
+      selectedIcon: Icon(Icons.cake),
+      label: 'Add',
     ),
     NavigationDestination(
-      icon: Icon(Icons.history_outlined),
-      selectedIcon: Icon(Icons.history),
-      label: 'History',
+      icon: Icon(Icons.people_outline),
+      selectedIcon: Icon(Icons.people),
+      label: 'Birthdays',
     ),
     NavigationDestination(
-      icon: Icon(Icons.menu_book_outlined),
-      selectedIcon: Icon(Icons.menu_book),
-      label: 'Guide',
+      icon: Icon(Icons.event_note_outlined),
+      selectedIcon: Icon(Icons.event_note),
+      label: 'Events',
     ),
     NavigationDestination(
       icon: Icon(Icons.settings_outlined),

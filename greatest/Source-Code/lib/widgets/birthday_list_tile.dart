@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Recent activity / history row item displaying a saved estimate summary.
-class CalculationListTile extends StatelessWidget {
-  const CalculationListTile({
+/// Birthday directory / recent activity list row with favourite, edit, and delete actions.
+class BirthdayListTile extends StatelessWidget {
+  const BirthdayListTile({
     super.key,
-    required this.title,
+    required this.initials,
+    required this.name,
     this.subtitle,
-    this.trailingValue,
-    this.trailingCaption,
-    this.leadingIcon = Icons.water_drop_outlined,
+    this.countdownText,
+    this.turningAgeText,
     this.isFavorite = false,
     this.onToggleFavorite,
     this.onEdit,
@@ -16,11 +16,11 @@ class CalculationListTile extends StatelessWidget {
     this.onTap,
   });
 
-  final String title;
+  final String initials;
+  final String name;
   final String? subtitle;
-  final String? trailingValue;
-  final String? trailingCaption;
-  final IconData leadingIcon;
+  final String? countdownText;
+  final String? turningAgeText;
   final bool isFavorite;
   final VoidCallback? onToggleFavorite;
   final VoidCallback? onEdit;
@@ -35,17 +35,16 @@ class CalculationListTile extends StatelessWidget {
     return Card(
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        leading: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: colors.secondaryContainer,
-            borderRadius: BorderRadius.circular(14),
+        leading: CircleAvatar(
+          backgroundColor: colors.primaryContainer,
+          foregroundColor: colors.onPrimaryContainer,
+          child: Text(
+            initials,
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          child: Icon(leadingIcon, color: colors.onSecondaryContainer),
         ),
         title: Text(
-          title,
+          name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: theme.textTheme.titleSmall?.copyWith(
@@ -65,21 +64,21 @@ class CalculationListTile extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (trailingValue != null)
+            if (countdownText != null)
               Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    trailingValue!,
+                    countdownText!,
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: colors.primary,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  if (trailingCaption != null)
+                  if (turningAgeText != null)
                     Text(
-                      trailingCaption!,
+                      turningAgeText!,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
@@ -113,7 +112,7 @@ class CalculationListTile extends StatelessWidget {
                         children: [
                           Icon(Icons.edit_outlined, size: 18),
                           SizedBox(width: 10),
-                          Text('Edit estimate'),
+                          Text('Edit birthday'),
                         ],
                       ),
                     ),
@@ -129,7 +128,7 @@ class CalculationListTile extends StatelessWidget {
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            'Delete estimate',
+                            'Delete birthday',
                             style: TextStyle(color: colors.error),
                           ),
                         ],

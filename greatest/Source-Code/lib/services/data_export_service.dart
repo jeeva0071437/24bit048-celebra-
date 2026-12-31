@@ -3,12 +3,12 @@ import 'dart:typed_data';
 
 import '../models/activity_log_entry.dart';
 import '../models/app_settings.dart';
+import '../models/birthday_contact.dart';
 import '../models/guide_topic.dart';
-import '../models/harvest_calculation.dart';
 import '../models/scheduled_event.dart';
 import '../models/user_profile.dart';
 import '../providers/activity_log_controller.dart';
-import '../providers/calculations_controller.dart';
+import '../providers/birthdays_controller.dart';
 import '../providers/checklist_controller.dart';
 import '../providers/profile_controller.dart';
 import '../providers/scheduled_events_controller.dart';
@@ -18,23 +18,22 @@ import 'app_statistics_service.dart';
 /// Summary returned after restoring a JSON backup.
 class BackupRestoreResult {
   const BackupRestoreResult({
-    required this.estimatesRestored,
+    required this.birthdaysRestored,
     required this.eventsRestored,
     required this.checklistItemsRestored,
   });
 
-  final int estimatesRestored;
+  final int birthdaysRestored;
   final int eventsRestored;
   final int checklistItemsRestored;
 }
 
-/// Offline JSON backup/restore and CSV/PDF export helpers.
+/// Offline JSON backup/restore and CSV/PDF export helpers for Celebra.
 abstract final class DataExportService {
   static const int backupSchemaVersion = 1;
 
-  /// Creates a pretty-printed JSON backup of all local app data.
   static String createJsonBackup({
-    required CalculationsController calculationsController,
+    required BirthdaysController birthdaysController,
     required SettingsController settingsController,
     ScheduledEventsController? eventsController,
     ChecklistController? checklistController,
@@ -43,13 +42,13 @@ abstract final class DataExportService {
   }) {
     final timestamp = exportedAt ?? DateTime.now();
     final payload = <String, dynamic>{
-      'app': 'rainwater_calculator',
+      'app': 'celebra',
       'version': backupSchemaVersion,
       'exportedAt': timestamp.toIso8601String(),
       'settings': settingsController.settings.toJson(),
       if (profileController != null)
         'profile': profileController.profile.toJson(),
-      'calculations': calculationsController.calculations
+      'birthdays': birthdaysController.birthdays
           .map((item) => item.toJson())
           .toList(),
       if (eventsController != null)
@@ -74,10 +73,9 @@ abstract final class DataExportService {
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
 
-  /// Validates and restores local app data from a JSON backup string.
   static Future<BackupRestoreResult> restoreFromJsonBackup(
     String rawJson, {
-    required CalculationsController calculationsController,
+    required BirthdaysController birthdaysController,
     required SettingsController settingsController,
     ScheduledEventsController? eventsController,
     ChecklistController? checklistController,
@@ -94,18 +92,18 @@ abstract final class DataExportService {
       throw const FormatException('Backup root must be a JSON object.');
     }
 
-    final hasKnownSection = decoded.containsKey('calculations') ||
+    final hasKnownSection = decoded.containsKey('birthdays') ||
         decoded.containsKey('events') ||
         decoded.containsKey('settings') ||
         decoded.containsKey('profile') ||
         decoded.containsKey('checklist');
     if (!hasKnownSection) {
       throw const FormatException(
-        'JSON does not contain any recognizable RainWater backup sections.',
+        'JSON does not contain any recognizable Celebra backup sections.',
       );
     }
 
-    var estimatesCount = 0;
+    var birthdaysCount = 0;
     var eventsCount = 0;
     var checklistCount = 0;
 
@@ -119,14 +117,14 @@ abstract final class DataExportService {
       await profileController.saveProfile(UserProfile.fromJson(rawProfile));
     }
 
-    final rawCalcs = decoded['calculations'];
-    if (rawCalcs is List<dynamic>) {
-      final parsed = rawCalcs
+    final rawBirthdays = decoded['birthdays'];
+    if (rawBirthdays is List<dynamic>) {
+      final parsed = rawBirthdays
           .whereType<Map<String, dynamic>>()
-          .map(HarvestCalculation.fromJson)
+          .map(BirthdayContact.fromJson)
           .toList();
-      await calculationsController.replaceAll(parsed);
-      estimatesCount = parsed.length;
+      await birthdaysController.replaceAll(parsed);
+      birthdaysCount = parsed.length;
     }
 
     final rawEvents = decoded['events'];
@@ -154,7 +152,7 @@ abstract final class DataExportService {
                 (item) => ChecklistItem(
                   id: (item['id'] as String?) ?? '',
                   title: (item['title'] as String?) ?? '',
-                  season: (item['season'] as String?) ?? 'Pre-Monsoon',
+                  season: (item['season'] as String?) ?? 'Party Prep',
                   description: (item['description'] as String?) ?? '',
                 ),
               )
@@ -173,46 +171,40 @@ abstract final class DataExportService {
       await activityLogController?.record(
         category: ActivityCategory.settings,
         title: 'Restored JSON backup',
-        details: '$estimatesCount estimates, $eventsCount events',
+        details: '$birthdaysCount birthdays, $eventsCount events',
       );
     }
 
     return BackupRestoreResult(
-      estimatesRestored: estimatesCount,
+      birthdaysRestored: birthdaysCount,
       eventsRestored: eventsCount,
       checklistItemsRestored: checklistCount,
     );
   }
 
-  /// Generates an RFC-4180 CSV export of all saved rainwater calculations.
-  static String generateCalculationsCsv(
-    List<HarvestCalculation> calculations,
-  ) {
+  static String generateBirthdaysCsv(
+    List<BirthdayContact> birthdays, {
+    DateTime? now,
+  }) {
+    final ref = now ?? DateTime.now();
     final buffer = StringBuffer()
       ..writeln(
-        'id,label,createdAt,roofType,rainfallPeriod,roofAreaSqMeters,'
-        'rainfallMm,applyFirstFlush,harvestableLiters,recommendedTankLiters,'
-        'firstFlushLiters,estimatedSupplyDays,isFavorite,notes',
+        'id,name,birthDate,category,daysUntilNext,turningAge,isFavorite,giftIdeas,notes',
       );
 
-    for (final calc in calculations) {
+    for (final item in birthdays) {
+      final dateStr =
+          '${item.birthDate.year.toString().padLeft(4, '0')}-${item.birthDate.month.toString().padLeft(2, '0')}-${item.birthDate.day.toString().padLeft(2, '0')}';
       final cells = <String>[
-        calc.id,
-        calc.label,
-        calc.createdAt.toIso8601String(),
-        calc.roofType.label,
-        calc.rainfallPeriod.label,
-        calc.roofAreaSqMeters.toStringAsFixed(2),
-        calc.rainfallMm.toStringAsFixed(2),
-        calc.applyFirstFlush ? 'true' : 'false',
-        calc.harvestableLiters.toStringAsFixed(2),
-        '${calc.recommendedTankLiters}',
-        calc.firstFlushLiters.toStringAsFixed(2),
-        calc.estimatedSupplyDays == null
-            ? ''
-            : calc.estimatedSupplyDays!.toStringAsFixed(1),
-        calc.isFavorite ? 'true' : 'false',
-        calc.notes,
+        item.id,
+        item.name,
+        dateStr,
+        item.category.label,
+        '${item.daysUntilNextBirthday(ref)}',
+        '${item.turningAge(ref)}',
+        item.isFavorite ? 'true' : 'false',
+        item.giftIdeas,
+        item.notes,
       ];
       buffer.writeln(cells.map(_escapeCsvCell).join(','));
     }
@@ -232,9 +224,8 @@ abstract final class DataExportService {
     return '"$escaped"';
   }
 
-  /// Generates a valid single-page PDF 1.4 summary report as raw bytes.
   static Uint8List generateReportPdfBytes({
-    required CalculationsController calculationsController,
+    required BirthdaysController birthdaysController,
     ScheduledEventsController? eventsController,
     ChecklistController? checklistController,
     ProfileController? profileController,
@@ -242,38 +233,36 @@ abstract final class DataExportService {
   }) {
     final now = exportedAt ?? DateTime.now();
     final stats = AppStatisticsService.compute(
-      calculationsController: calculationsController,
+      birthdaysController: birthdaysController,
       eventsController: eventsController,
       checklistController: checklistController,
       now: now,
     );
-    final profileName = profileController?.profile.displayName ?? 'RainWater Planner';
+    final profileName = profileController?.profile.displayName ?? 'Celebra Host';
 
     final lines = <String>[
-      'RainWater Calculator - Offline Report',
+      'Celebra - Offline Birthday & Celebration Report',
       'Generated: ${now.toIso8601String()}',
       'Profile: $profileName',
       '------------------------------------------------------------',
-      'Summary: ${stats.totalEstimates} estimates (${stats.favoriteEstimates} starred)',
-      'Total Harvestable Yield: ${stats.totalYieldLiters.toStringAsFixed(0)} L',
-      'Largest Recommended Tank: ${stats.largestTankLiters} L',
+      'Birthdays: ${stats.totalBirthdays} (${stats.favoriteBirthdays} starred, ${stats.upcomingWithin30Days} in 30 days)',
       'Tasks Done: ${stats.tasksCompleted}/${stats.tasksCount} | Milestones Done: ${stats.milestonesCompleted}/${stats.milestonesCount}',
       'Checklist Completed: ${stats.checklistCompleted}/${stats.checklistTotal}',
       '------------------------------------------------------------',
-      'Saved Estimates:',
-      if (calculationsController.calculations.isEmpty)
+      'Upcoming Birthdays:',
+      if (birthdaysController.birthdays.isEmpty)
         '  (none)'
       else
-        ...calculationsController.calculations.take(15).map(
-              (c) =>
-                  '  - ${c.label} | ${c.roofType.label} | ${c.harvestableLiters.toStringAsFixed(0)} L | Tank ${c.recommendedTankLiters} L',
+        ...birthdaysController.sortedBySoonest(now: now).take(15).map(
+              (b) =>
+                  '  - ${b.name} (${b.category.label}) | ${b.countdownLabel(now)} | Turning ${b.turningAge(now)}',
             ),
     ];
 
     if (eventsController != null && eventsController.events.isNotEmpty) {
       lines
         ..add('------------------------------------------------------------')
-        ..add('Scheduled Tasks & Milestones:');
+        ..add('Celebration Tasks & Milestones:');
       for (final evt in eventsController.events.take(12)) {
         final dateStr =
             '${evt.dueDate.year}-${evt.dueDate.month.toString().padLeft(2, '0')}-${evt.dueDate.day.toString().padLeft(2, '0')}';

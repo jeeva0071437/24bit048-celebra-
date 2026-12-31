@@ -5,11 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_constants.dart';
 import '../models/activity_log_entry.dart';
 import '../models/app_settings.dart';
-import '../models/harvest_calculation.dart';
 import '../services/local_storage_service.dart';
 import 'activity_log_controller.dart';
 
-/// State controller for theme, unit, reminder, language, and privacy settings.
+/// State controller for theme, reminder, language, and privacy preferences.
 class SettingsController extends ChangeNotifier {
   SettingsController({this._storage, this._activityLog});
 
@@ -21,8 +20,6 @@ class SettingsController extends ChangeNotifier {
 
   ThemeMode get themeMode => _settings.themeMode;
 
-  UnitSystem get unitSystem => _settings.unitSystem;
-
   bool get hasCompletedOnboarding => _settings.hasCompletedOnboarding;
 
   bool get remindersEnabled => _settings.remindersEnabled;
@@ -33,7 +30,6 @@ class SettingsController extends ChangeNotifier {
 
   bool get activityLoggingEnabled => _settings.activityLoggingEnabled;
 
-  /// Loads persisted settings, falling back to defaults if missing or invalid.
   Future<void> load() async {
     final raw = _storage?.readString(AppConstants.settingsStorageKey);
     if (raw == null || raw.isEmpty) {
@@ -64,16 +60,6 @@ class SettingsController extends ChangeNotifier {
     );
   }
 
-  Future<void> updateUnitSystem(UnitSystem unitSystem) async {
-    if (_settings.unitSystem == unitSystem) {
-      return;
-    }
-    _settings = _settings.copyWith(unitSystem: unitSystem);
-    notifyListeners();
-    await _persist();
-    await _recordSettingChange('Changed unit system', unitSystem.label);
-  }
-
   Future<void> updateRemindersEnabled(bool enabled) async {
     if (_settings.remindersEnabled == enabled) {
       return;
@@ -82,7 +68,7 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
     await _persist();
     await _recordSettingChange(
-      enabled ? 'Enabled due-date reminders' : 'Paused due-date reminders',
+      enabled ? 'Enabled birthday reminders' : 'Paused birthday reminders',
       'Lead time: ${_settings.reminderLeadDays}d',
     );
   }
@@ -96,7 +82,7 @@ class SettingsController extends ChangeNotifier {
     await _persist();
     await _recordSettingChange(
       'Updated reminder lead time',
-      '$days ${days == 1 ? 'day' : 'days'} before due date',
+      '$days ${days == 1 ? 'day' : 'days'} before birthday',
     );
   }
 

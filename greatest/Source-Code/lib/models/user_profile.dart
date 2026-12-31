@@ -1,19 +1,17 @@
-/// Offline local profile storing editable household and personal details.
+/// Offline local profile storing editable personal and celebration details.
 class UserProfile {
   const UserProfile({
-    this.displayName = 'RainWater Planner',
-    this.householdName = '',
+    this.displayName = 'Celebra Host',
+    this.familyGroup = '',
     this.location = '',
-    this.householdSize = 4,
-    this.dailyTargetLiters = 135,
+    this.defaultLeadDays = 3,
     this.bio = '',
   });
 
   final String displayName;
-  final String householdName;
+  final String familyGroup;
   final String location;
-  final int householdSize;
-  final double dailyTargetLiters;
+  final int defaultLeadDays;
   final String bio;
 
   String get initials {
@@ -23,7 +21,7 @@ class UserProfile {
         .where((part) => part.isNotEmpty)
         .toList();
     if (parts.isEmpty) {
-      return 'RW';
+      return 'CH';
     }
     if (parts.length == 1) {
       final word = parts.first;
@@ -34,18 +32,16 @@ class UserProfile {
 
   UserProfile copyWith({
     String? displayName,
-    String? householdName,
+    String? familyGroup,
     String? location,
-    int? householdSize,
-    double? dailyTargetLiters,
+    int? defaultLeadDays,
     String? bio,
   }) {
     return UserProfile(
       displayName: displayName ?? this.displayName,
-      householdName: householdName ?? this.householdName,
+      familyGroup: familyGroup ?? this.familyGroup,
       location: location ?? this.location,
-      householdSize: householdSize ?? this.householdSize,
-      dailyTargetLiters: dailyTargetLiters ?? this.dailyTargetLiters,
+      defaultLeadDays: defaultLeadDays ?? this.defaultLeadDays,
       bio: bio ?? this.bio,
     );
   }
@@ -53,28 +49,24 @@ class UserProfile {
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'displayName': displayName,
-      'householdName': householdName,
+      'familyGroup': familyGroup,
       'location': location,
-      'householdSize': householdSize,
-      'dailyTargetLiters': dailyTargetLiters,
+      'defaultLeadDays': defaultLeadDays,
       'bio': bio,
     };
   }
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     final rawName = json['displayName'];
-    final rawSize = (json['householdSize'] as num?)?.toInt();
-    final rawTarget = (json['dailyTargetLiters'] as num?)?.toDouble();
+    final rawLead = (json['defaultLeadDays'] as num?)?.toInt();
 
     return UserProfile(
       displayName: (rawName is String && rawName.trim().isNotEmpty)
           ? rawName.trim()
-          : 'RainWater Planner',
-      householdName: (json['householdName'] as String?) ?? '',
+          : 'Celebra Host',
+      familyGroup: (json['familyGroup'] as String?) ?? '',
       location: (json['location'] as String?) ?? '',
-      householdSize: (rawSize != null && rawSize > 0) ? rawSize : 4,
-      dailyTargetLiters:
-          (rawTarget != null && rawTarget > 0) ? rawTarget : 135,
+      defaultLeadDays: (rawLead != null && rawLead > 0) ? rawLead : 3,
       bio: (json['bio'] as String?) ?? '',
     );
   }

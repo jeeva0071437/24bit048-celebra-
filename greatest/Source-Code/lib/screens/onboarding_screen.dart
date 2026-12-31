@@ -14,7 +14,7 @@ class _OnboardingSlide {
   final String highlight;
 }
 
-/// Optional 3-page onboarding tour with zero login requirement.
+/// Optional 3-page onboarding tour for Celebra with zero login requirement.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
     super.key,
@@ -30,24 +30,24 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   static const List<_OnboardingSlide> _slides = <_OnboardingSlide>[
     _OnboardingSlide(
-      icon: Icons.water_drop_outlined,
-      title: 'Estimate rooftop yield',
+      icon: Icons.cake_outlined,
+      title: 'Never miss a birthday',
       description:
-          'Calculate monthly or annual rainwater collection using roof area, rainfall depth, and material runoff coefficients.',
-      highlight: 'Metric (m², mm, L) & Imperial (ft², in, gal)',
+          'Track live birthday countdowns, turning ages, and favourite contacts across family, friends, and colleagues.',
+      highlight: 'Instant countdowns & smart reminders',
     ),
     _OnboardingSlide(
-      icon: Icons.storage_outlined,
-      title: 'Size the right storage tank',
+      icon: Icons.celebration_outlined,
+      title: 'Plan parties together',
       description:
-          'Get practical tank capacity tiers, optional first-flush allowance, and estimated days of household supply.',
-      highlight: 'Clear breakdowns for faster planning',
+          'Save gift ideas, celebration checklists, dated milestones, family helper roles, and RSVP statuses in one place.',
+      highlight: 'Notes, ideas, milestones & RSVPs',
     ),
     _OnboardingSlide(
       icon: Icons.cloud_off_outlined,
       title: 'Private and offline-first',
       description:
-          'Save calculations and follow harvesting maintenance checklists directly on your device — no account or login needed.',
+          'Everything stays on your device with JSON backup/restore and CSV/PDF exports — no account or login needed.',
       highlight: '100% local storage • Start right away',
     ),
   ];

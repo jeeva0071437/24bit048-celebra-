@@ -1,15 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/app_settings.dart';
-import '../models/harvest_calculation.dart';
 import '../providers/activity_log_controller.dart';
-import '../providers/calculations_controller.dart';
+import '../providers/birthdays_controller.dart';
 import '../providers/checklist_controller.dart';
 import '../providers/profile_controller.dart';
 import '../providers/scheduled_events_controller.dart';
 import '../providers/settings_controller.dart';
 import 'activity_log_screen.dart';
 import 'backup_export_screen.dart';
+import 'guide_screen.dart';
 import 'profile_screen.dart';
 
 /// Persistent 5th tab screen for theme, reminders, language, storage, privacy, and About.
@@ -17,7 +17,7 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
     required this.settingsController,
-    required this.calculationsController,
+    required this.birthdaysController,
     this.profileController,
     this.eventsController,
     this.checklistController,
@@ -26,7 +26,7 @@ class SettingsScreen extends StatelessWidget {
   });
 
   final SettingsController settingsController;
-  final CalculationsController calculationsController;
+  final BirthdaysController birthdaysController;
   final ProfileController? profileController;
   final ScheduledEventsController? eventsController;
   final ChecklistController? checklistController;
@@ -40,9 +40,9 @@ class SettingsScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Clear saved estimates?'),
+          title: const Text('Clear saved birthdays?'),
           content: const Text(
-            'This permanently removes all locally stored rainwater calculations from this device.',
+            'This permanently removes all locally stored birthdays from this device.',
           ),
           actions: [
             TextButton(
@@ -59,10 +59,10 @@ class SettingsScreen extends StatelessWidget {
     );
 
     if (confirmed == true) {
-      await calculationsController.clearAll();
+      await birthdaysController.clearAll();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Cleared all saved estimates')),
+          const SnackBar(content: Text('Cleared all saved birthdays')),
         );
       }
     }
@@ -75,7 +75,7 @@ class SettingsScreen extends StatelessWidget {
         return AlertDialog(
           title: const Text('Privacy & offline storage'),
           content: const Text(
-            'RainWater Calculator stores all estimates, schedules, checklists, '
+            'Celebra stores all birthdays, celebration events, checklists, '
             'and profile details strictly on your device using SharedPreferences. '
             'No account, cloud sync, analytics, or external network requests are used.',
           ),
@@ -93,13 +93,13 @@ class SettingsScreen extends StatelessWidget {
   void _showAboutDialog(BuildContext context) {
     showAboutDialog(
       context: context,
-      applicationName: 'RainWater Calculator',
+      applicationName: 'Celebra',
       applicationVersion: '1.0.0+1',
-      applicationIcon: const Icon(Icons.water_drop_outlined, size: 36),
+      applicationIcon: const Icon(Icons.cake_outlined, size: 36),
       children: const <Widget>[
         Text(
-          'Offline-first rooftop rainwater harvesting planner, tank sizing '
-          'estimator, and seasonal maintenance tracker.',
+          'Offline-first birthday countdown, gift idea, and celebration '
+          'planner built with Material 3.',
         ),
       ],
     );
@@ -116,7 +116,7 @@ class SettingsScreen extends StatelessWidget {
         listenable: Listenable.merge(
           <Listenable>[
             settingsController,
-            calculationsController,
+            birthdaysController,
             ?profileController,
             ?eventsController,
             ?checklistController,
@@ -125,13 +125,12 @@ class SettingsScreen extends StatelessWidget {
         ),
         builder: (context, _) {
           final themeMode = settingsController.themeMode;
-          final unitSystem = settingsController.unitSystem;
           final remindersEnabled = settingsController.remindersEnabled;
           final leadDays = settingsController.reminderLeadDays;
           final language = settingsController.language;
           final loggingEnabled = settingsController.activityLoggingEnabled;
 
-          final savedCount = calculationsController.calculations.length;
+          final savedCount = birthdaysController.birthdays.length;
           final eventsCount = eventsController?.events.length ?? 0;
           final checklistDone = checklistController?.completedIds.length ?? 0;
           final logCount = activityLogController?.entries.length ?? 0;
@@ -161,10 +160,9 @@ class SettingsScreen extends StatelessWidget {
                         MaterialPageRoute<void>(
                           builder: (_) => ProfileScreen(
                             profileController: profileController!,
-                            calculationsController: calculationsController,
+                            birthdaysController: birthdaysController,
                             eventsController: eventsController,
                             checklistController: checklistController,
-                            unitSystem: unitSystem,
                           ),
                         ),
                       );
@@ -222,35 +220,6 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              const _SettingsSectionTitle('Measurement units'),
-              const SizedBox(height: 10),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: SegmentedButton<UnitSystem>(
-                      segments: const [
-                        ButtonSegment<UnitSystem>(
-                          value: UnitSystem.metric,
-                          label: Text('Metric (m², mm, L)'),
-                        ),
-                        ButtonSegment<UnitSystem>(
-                          value: UnitSystem.imperial,
-                          label: Text('Imperial (ft², in, gal)'),
-                        ),
-                      ],
-                      selected: <UnitSystem>{unitSystem},
-                      onSelectionChanged: (selection) {
-                        if (selection.isNotEmpty) {
-                          settingsController.updateUnitSystem(selection.first);
-                        }
-                      },
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
               const _SettingsSectionTitle('Reminders'),
               const SizedBox(height: 10),
               Card(
@@ -262,10 +231,10 @@ class SettingsScreen extends StatelessWidget {
                         Icons.notifications_active_outlined,
                         color: colors.primary,
                       ),
-                      title: const Text('Due-date reminders'),
+                      title: const Text('Birthday reminders'),
                       subtitle: Text(
                         remindersEnabled
-                            ? 'Highlight tasks due within $leadDays ${leadDays == 1 ? 'day' : 'days'}'
+                            ? 'Highlight celebrations due within $leadDays ${leadDays == 1 ? 'day' : 'days'}'
                             : 'Due-date alert banners paused',
                       ),
                       value: remindersEnabled,
@@ -349,9 +318,33 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       title: const Text('Offline-first storage'),
                       subtitle: Text(
-                        '$savedCount estimates • $eventsCount events • $checklistDone checklist done',
+                        '$savedCount birthdays • $eventsCount events • $checklistDone checklist done',
                       ),
                     ),
+                    if (checklistController != null) ...[
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: Icon(
+                          Icons.checklist_outlined,
+                          color: colors.primary,
+                        ),
+                        title: const Text('Celebration checklists'),
+                        subtitle: const Text(
+                          'Party prep, gifts, and reusable templates',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => GuideScreen(
+                                checklistController: checklistController!,
+                                themeMode: themeMode,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                     if (activityLogController != null) ...[
                       const Divider(height: 1),
                       ListTile(
@@ -363,17 +356,17 @@ class SettingsScreen extends StatelessWidget {
                         subtitle: Text(
                           '$logCount timestamped ${logCount == 1 ? 'entry' : 'entries'}',
                         ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => ActivityLogScreen(
-                              activityLogController: activityLogController!,
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ActivityLogScreen(
+                                activityLogController: activityLogController!,
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                          );
+                        },
+                      ),
                     ],
                     const Divider(height: 1),
                     ListTile(
@@ -388,7 +381,7 @@ class SettingsScreen extends StatelessWidget {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => BackupExportScreen(
-                              calculationsController: calculationsController,
+                              birthdaysController: birthdaysController,
                               settingsController: settingsController,
                               eventsController: eventsController,
                               checklistController: checklistController,
@@ -406,13 +399,12 @@ class SettingsScreen extends StatelessWidget {
                           Icons.dataset_outlined,
                           color: colors.primary,
                         ),
-                        title: const Text('Load sample estimates'),
+                        title: const Text('Load sample birthdays'),
                         subtitle: const Text(
-                          'Add 4 sample roofs to explore filters and KPIs',
+                          'Add 4 sample contacts to explore countdowns and stats',
                         ),
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: () =>
-                            calculationsController.loadSampleEstimates(),
+                        onTap: () => birthdaysController.loadSampleBirthdays(),
                       )
                     else
                       ListTile(
@@ -421,11 +413,11 @@ class SettingsScreen extends StatelessWidget {
                           color: colors.error,
                         ),
                         title: Text(
-                          'Clear all estimates',
+                          'Clear all birthdays',
                           style: TextStyle(color: colors.error),
                         ),
                         subtitle: const Text(
-                          'Remove all locally saved calculations',
+                          'Remove all locally saved birthday contacts',
                         ),
                         onTap: () => _confirmClearAll(context),
                       ),
@@ -445,7 +437,7 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       title: const Text('Record activity log'),
                       subtitle: const Text(
-                        'Save local timestamps when preferences or estimates change',
+                        'Save local timestamps when preferences or birthdays change',
                       ),
                       value: loggingEnabled,
                       onChanged: settingsController.updateActivityLoggingEnabled,
@@ -489,12 +481,12 @@ class SettingsScreen extends StatelessWidget {
                   children: [
                     ListTile(
                       leading: Icon(
-                        Icons.water_drop_outlined,
+                        Icons.cake_outlined,
                         color: colors.primary,
                       ),
-                      title: const Text('RainWater Calculator'),
+                      title: const Text('Celebra'),
                       subtitle: const Text(
-                        'Version 1.0.0+1 • com.example.rainwater_calculator',
+                        'Version 1.0.0+1 • com.example.celebra',
                       ),
                     ),
                     const Divider(height: 1),

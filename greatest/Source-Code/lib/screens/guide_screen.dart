@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../providers/checklist_controller.dart';
-import '../services/guide_content_service.dart';
+import '../services/celebration_content_service.dart';
 import '../widgets/theme_mode_sheet.dart';
 
-/// Water harvesting guide and reusable seasonal maintenance checklists.
+/// Reusable celebration checklists and party planning tips.
 class GuideScreen extends StatefulWidget {
   const GuideScreen({
     super.key,
@@ -45,7 +45,7 @@ class _GuideScreenState extends State<GuideScreen> {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Checklist reset for next cycle')),
+      const SnackBar(content: Text('Checklist reset for next celebration')),
     );
   }
 
@@ -57,7 +57,7 @@ class _GuideScreenState extends State<GuideScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Water guide'),
+        title: const Text('Celebration checklists'),
         actions: [
           if (widget.onOpenThemeSettings != null)
             IconButton(
@@ -75,7 +75,7 @@ class _GuideScreenState extends State<GuideScreen> {
           final completed = controller.completedVisibleCount;
           final total = controller.totalVisibleCount;
           final progress = total == 0 ? 0.0 : completed / total;
-          final selectedSeason = controller.selectedSeason;
+          final selectedPhase = controller.selectedPhase;
 
           return ListView(
             key: const PageStorageKey<String>('guide_list'),
@@ -128,17 +128,17 @@ class _GuideScreenState extends State<GuideScreen> {
                       padding: const EdgeInsets.only(right: 8),
                       child: FilterChip(
                         label: const Text('All'),
-                        selected: selectedSeason == null,
-                        onSelected: (_) => controller.setSeason(null),
+                        selected: selectedPhase == null,
+                        onSelected: (_) => controller.setPhase(null),
                       ),
                     ),
-                    ...GuideContentService.checklistSeasons.map(
-                      (season) => Padding(
+                    ...CelebrationContentService.checklistPhases.map(
+                      (phase) => Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: FilterChip(
-                          label: Text(season),
-                          selected: selectedSeason == season,
-                          onSelected: (_) => controller.setSeason(season),
+                          label: Text(phase),
+                          selected: selectedPhase == phase,
+                          onSelected: (_) => controller.setPhase(phase),
                         ),
                       ),
                     ),
@@ -158,7 +158,7 @@ class _GuideScreenState extends State<GuideScreen> {
                               controller: _itemController,
                               onSubmitted: (_) => _addCustomItem(),
                               decoration: const InputDecoration(
-                                hintText: 'Add a reusable checklist item...',
+                                hintText: 'Add a reusable celebration item...',
                               ),
                             ),
                           ),
@@ -171,48 +171,46 @@ class _GuideScreenState extends State<GuideScreen> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      ...visibleItems.map(
-                        (item) {
-                          final isDone = controller.isCompleted(item.id);
-                          final isCustom = controller.isCustom(item.id);
-                          return CheckboxListTile(
-                            contentPadding: EdgeInsets.zero,
-                            value: isDone,
-                            onChanged: (_) => controller.toggle(item.id),
-                            title: Text(
-                              item.title,
-                              style: isDone
-                                  ? TextStyle(
-                                      decoration: TextDecoration.lineThrough,
-                                      color: colors.onSurfaceVariant,
-                                    )
-                                  : null,
-                            ),
-                            subtitle: Text('${item.season} • ${item.description}'),
-                            secondary: isCustom
-                                ? IconButton(
-                                    tooltip: 'Remove item',
-                                    onPressed: () =>
-                                        controller.removeCustomItem(item.id),
-                                    icon: const Icon(Icons.close, size: 18),
+                      ...visibleItems.map((item) {
+                        final isDone = controller.isCompleted(item.id);
+                        final isCustom = controller.isCustom(item.id);
+                        return CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: isDone,
+                          onChanged: (_) => controller.toggle(item.id),
+                          title: Text(
+                            item.title,
+                            style: isDone
+                                ? TextStyle(
+                                    decoration: TextDecoration.lineThrough,
+                                    color: colors.onSurfaceVariant,
                                   )
                                 : null,
-                          );
-                        },
-                      ),
+                          ),
+                          subtitle: Text('${item.season} • ${item.description}'),
+                          secondary: isCustom
+                              ? IconButton(
+                                  tooltip: 'Remove item',
+                                  onPressed: () =>
+                                      controller.removeCustomItem(item.id),
+                                  icon: const Icon(Icons.close, size: 18),
+                                )
+                              : null,
+                        );
+                      }),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 24),
               Text(
-                'Harvesting tips',
+                'Celebration tips',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 10),
-              ...GuideContentService.topics.map(
+              ...CelebrationContentService.topics.map(
                 (topic) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Card(

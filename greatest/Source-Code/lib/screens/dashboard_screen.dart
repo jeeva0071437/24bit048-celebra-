@@ -1,88 +1,50 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/harvest_calculation.dart';
-import '../providers/calculations_controller.dart';
+import '../models/birthday_contact.dart';
+import '../providers/birthdays_controller.dart';
 import '../providers/checklist_controller.dart';
 import '../providers/scheduled_events_controller.dart';
-import '../services/seasonal_schedule_service.dart';
 import '../utils/formatters.dart';
-import '../widgets/calculation_list_tile.dart';
+import '../widgets/birthday_list_tile.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/hero_banner_card.dart';
 import '../widgets/kpi_stat_card.dart';
 import '../widgets/theme_mode_sheet.dart';
-import 'estimate_detail_screen.dart';
+import 'birthday_detail_screen.dart';
 import 'events_screen.dart';
+import 'guide_screen.dart';
 import 'statistics_screen.dart';
 
+/// Celebra Home dashboard with birthday countdowns, filters, stats, and recent activity.
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
     super.key,
-    required this.onCalculate,
-    required this.calculationsController,
+    required this.onAddBirthday,
+    required this.birthdaysController,
     this.eventsController,
     this.checklistController,
-    this.unitSystem = UnitSystem.metric,
     this.themeMode = ThemeMode.system,
     this.onOpenThemeSettings,
     this.referenceDate,
   });
 
-  final VoidCallback onCalculate;
-  final CalculationsController calculationsController;
+  final VoidCallback onAddBirthday;
+  final BirthdaysController birthdaysController;
   final ScheduledEventsController? eventsController;
   final ChecklistController? checklistController;
-  final UnitSystem unitSystem;
   final ThemeMode themeMode;
   final VoidCallback? onOpenThemeSettings;
   final DateTime? referenceDate;
 
-  static const List<String> _monthNames = <String>[
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
-  String _formatDate(DateTime date) =>
-      '${_monthNames[date.month - 1]} ${date.day}';
-
-  String _formatActivityDate(DateTime createdAt, DateTime reference) {
-    final days = DateTime(reference.year, reference.month, reference.day)
-        .difference(DateTime(createdAt.year, createdAt.month, createdAt.day))
-        .inDays;
-    if (days <= 0) {
-      return 'Today';
-    }
-    if (days == 1) {
-      return 'Yesterday';
-    }
-    if (days < 7) {
-      return '$days days ago';
-    }
-    return _formatDate(createdAt);
-  }
-
-  void _openDetailPage(
-    BuildContext context,
-    HarvestCalculation calculation,
-  ) {
+  void _openDetailPage(BuildContext context, BirthdayContact birthday) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EstimateDetailScreen(
-          calculationId: calculation.id,
-          calculationsController: calculationsController,
+        builder: (_) => BirthdayDetailScreen(
+          birthdayId: birthday.id,
+          birthdaysController: birthdaysController,
           eventsController: eventsController,
-          unitSystem: unitSystem,
-          onDelete: () => calculationsController.removeById(calculation.id),
+          onDelete: () => birthdaysController.removeById(birthday.id),
+          referenceDate: referenceDate,
         ),
       ),
     );
@@ -96,19 +58,21 @@ class DashboardScreen extends StatelessWidget {
     final heroTextColor = isDark ? colors.onPrimaryContainer : colors.onPrimary;
     final heroSubtleColor = heroTextColor.withValues(alpha: 0.78);
     final now = referenceDate ?? DateTime.now();
-    final countdowns = SeasonalScheduleService.upcomingMilestones(now: now);
 
     return SafeArea(
       child: ListenableBuilder(
-        listenable: calculationsController,
+        listenable: birthdaysController,
         builder: (context, _) {
-          final activeFilter = calculationsController.selectedRoofFilter;
-          final recent = calculationsController.recentCalculations(limit: 5);
-          final filteredCount = calculationsController.filteredCount;
-          final totalYield = calculationsController.totalYieldLiters;
-          final largestTank = calculationsController.largestTankLiters;
-          final avgSupplyDays = calculationsController.averageSupplyDays;
-          final avgYield = calculationsController.averageYieldLiters;
+          final activeFilter = birthdaysController.dashboardCategoryFilter;
+          final upcoming = birthdaysController.upcomingBirthdays(
+            now: now,
+            limit: 5,
+          );
+          final filteredCount = birthdaysController.filteredCount(now: now);
+          final thisMonth = birthdaysController.thisMonthCount(now: now);
+          final dueSoon = birthdaysController.dueSoonCount(now: now);
+          final favorites = birthdaysController.favoritesCount(now: now);
+          final nextBirthday = upcoming.isNotEmpty ? upcoming.first : null;
 
           return ListView(
             key: const PageStorageKey<String>('dashboard_list'),
@@ -120,10 +84,10 @@ class DashboardScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('RainWater', style: theme.textTheme.headlineMedium),
+                        Text('Celebra', style: theme.textTheme.headlineMedium),
                         const SizedBox(height: 2),
                         Text(
-                          'Collection planner',
+                          'Birthday & celebration planner',
                           style: theme.textTheme.titleMedium?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
@@ -131,13 +95,31 @@ class DashboardScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (onOpenThemeSettings != null)
+                  if (checklistController != null)
+                    IconButton.filledTonal(
+                      tooltip: 'Celebration checklists',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => GuideScreen(
+                              checklistController: checklistController!,
+                              themeMode: themeMode,
+                              onOpenThemeSettings: onOpenThemeSettings,
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.checklist_outlined),
+                    ),
+                  if (onOpenThemeSettings != null) ...[
+                    const SizedBox(width: 6),
                     IconButton.filledTonal(
                       tooltip:
                           'Theme: ${ThemeModeSheet.labelForThemeMode(themeMode)}',
                       onPressed: onOpenThemeSettings,
                       icon: Icon(ThemeModeSheet.iconForThemeMode(themeMode)),
                     ),
+                  ],
                 ],
               ),
               const SizedBox(height: 20),
@@ -146,7 +128,9 @@ class DashboardScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'READY TO PLAN?',
+                      nextBirthday == null
+                          ? 'READY TO CELEBRATE?'
+                          : 'NEXT CELEBRATION',
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: heroSubtleColor,
                         fontWeight: FontWeight.w700,
@@ -155,23 +139,34 @@ class DashboardScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Estimate your rainwater potential',
+                      nextBirthday == null
+                          ? 'Track birthdays, gifts & milestones'
+                          : '${nextBirthday.name} • ${nextBirthday.countdownLabel(now)}',
                       style: theme.textTheme.headlineSmall?.copyWith(
                         color: heroTextColor,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
+                    if (nextBirthday != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Turning ${nextBirthday.turningAge(now)} on ${AppFormatters.formatShortDate(nextBirthday.nextBirthdayDate(now))}',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: heroSubtleColor,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     FilledButton.icon(
-                      onPressed: onCalculate,
+                      onPressed: onAddBirthday,
                       style: FilledButton.styleFrom(
                         backgroundColor:
                             isDark ? colors.primary : colors.onPrimary,
                         foregroundColor:
                             isDark ? colors.onPrimary : colors.primary,
                       ),
-                      icon: const Icon(Icons.calculate),
-                      label: const Text('Start calculation'),
+                      icon: const Icon(Icons.cake_outlined),
+                      label: const Text('Add birthday'),
                     ),
                   ],
                 ),
@@ -181,8 +176,8 @@ class DashboardScreen extends StatelessWidget {
                 children: [
                   const Expanded(
                     child: _SectionHeader(
-                      title: 'Maintenance countdowns',
-                      subtitle: 'Seasonal rooftop & tank reminders',
+                      title: 'Birthday countdowns',
+                      subtitle: 'Upcoming celebrations in order',
                     ),
                   ),
                   if (eventsController != null)
@@ -192,98 +187,143 @@ class DashboardScreen extends StatelessWidget {
                           MaterialPageRoute<void>(
                             builder: (_) => EventsScreen(
                               eventsController: eventsController!,
-                              calculationsController: calculationsController,
-                              unitSystem: unitSystem,
+                              birthdaysController: birthdaysController,
                               referenceDate: referenceDate,
                             ),
                           ),
                         );
                       },
                       icon: const Icon(Icons.event_note_outlined, size: 18),
-                      label: const Text('Manage'),
+                      label: const Text('Events'),
                     ),
                 ],
               ),
               const SizedBox(height: 12),
-              SizedBox(
-                height: 132,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: countdowns.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (context, index) {
-                    final item = countdowns[index];
-                    return SizedBox(
-                      width: 210,
-                      child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+              if (upcoming.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      children: [
+                        EmptyStateView(
+                          icon: Icons.cake_outlined,
+                          message: birthdaysController.isEmpty
+                              ? 'No birthdays saved yet.'
+                              : 'No ${activeFilter?.label} birthdays found.',
+                        ),
+                        const SizedBox(height: 12),
+                        if (birthdaysController.isEmpty)
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                birthdaysController.loadSampleBirthdays(now: now),
+                            icon: const Icon(Icons.dataset_outlined),
+                            label: const Text('Load sample birthdays'),
+                          )
+                        else
+                          OutlinedButton(
+                            onPressed: () => birthdaysController
+                                .setDashboardCategoryFilter(null),
+                            child: const Text('Show all categories'),
+                          ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                SizedBox(
+                  height: 142,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: upcoming.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (context, index) {
+                      final item = upcoming[index];
+                      final urgent = item.isDueSoon(now, withinDays: 7);
+                      return SizedBox(
+                        width: 210,
+                        child: Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => _openDetailPage(context, item),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Icon(
-                                    item.icon,
-                                    size: 20,
-                                    color: colors.primary,
+                                  Row(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 16,
+                                        backgroundColor:
+                                            colors.primaryContainer,
+                                        foregroundColor:
+                                            colors.onPrimaryContainer,
+                                        child: Text(
+                                          item.initials,
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: urgent
+                                              ? colors.tertiaryContainer
+                                              : colors.secondaryContainer,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          item.countdownLabel(now),
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: urgent
+                                                ? colors.onTertiaryContainer
+                                                : colors.onSecondaryContainer,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                   const Spacer(),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
+                                  Text(
+                                    item.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: item.isUrgent
-                                          ? colors.tertiaryContainer
-                                          : colors.secondaryContainer,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      item.countdownLabel,
-                                      style:
-                                          theme.textTheme.labelSmall?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        color: item.isUrgent
-                                            ? colors.onTertiaryContainer
-                                            : colors.onSecondaryContainer,
-                                      ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${AppFormatters.formatShortDate(item.nextBirthdayDate(now))} • Turning ${item.turningAge(now)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: colors.onSurfaceVariant,
                                     ),
                                   ),
                                 ],
                               ),
-                              const Spacer(),
-                              Text(
-                                item.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${_formatDate(item.dueDate)} • ${item.note}',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
-              ),
               const SizedBox(height: 24),
               _SectionHeader(
-                title: 'Filter by roof type',
+                title: 'Filter by group',
                 subtitle: activeFilter == null
-                    ? 'Showing all saved estimates'
+                    ? 'Showing all saved birthdays'
                     : 'Filtered to ${activeFilter.label}',
               ),
               const SizedBox(height: 10),
@@ -296,18 +336,18 @@ class DashboardScreen extends StatelessWidget {
                       child: FilterChip(
                         label: const Text('All'),
                         selected: activeFilter == null,
-                        onSelected: (_) =>
-                            calculationsController.setRoofFilter(null),
+                        onSelected: (_) => birthdaysController
+                            .setDashboardCategoryFilter(null),
                       ),
                     ),
-                    ...RoofType.values.map(
-                      (roofType) => Padding(
+                    ...BirthdayCategory.values.map(
+                      (category) => Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: FilterChip(
-                          label: Text(roofType.label),
-                          selected: activeFilter == roofType,
-                          onSelected: (_) => calculationsController
-                              .setRoofFilter(roofType),
+                          label: Text(category.label),
+                          selected: activeFilter == category,
+                          onSelected: (_) => birthdaysController
+                              .setDashboardCategoryFilter(category),
                         ),
                       ),
                     ),
@@ -323,10 +363,9 @@ class DashboardScreen extends StatelessWidget {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => StatisticsScreen(
-                            calculationsController: calculationsController,
+                            birthdaysController: birthdaysController,
                             eventsController: eventsController,
                             checklistController: checklistController,
-                            unitSystem: unitSystem,
                             referenceDate: referenceDate,
                           ),
                         ),
@@ -337,31 +376,26 @@ class DashboardScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
                     child: KpiStatCard(
-                      icon: Icons.layers_outlined,
-                      label: 'Estimates',
+                      icon: Icons.people_outline,
+                      label: 'Birthdays',
                       value: '$filteredCount',
                       subtitle: activeFilter == null
-                          ? 'All roof types'
+                          ? 'All groups'
                           : activeFilter.label,
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: KpiStatCard(
-                      icon: Icons.water_drop_outlined,
-                      label: 'Total yield',
-                      value: AppFormatters.formatVolume(
-                        totalYield,
-                        unitSystem,
-                      ),
-                      subtitle: filteredCount == 0
-                          ? 'No data yet'
-                          : 'Combined potential',
+                      icon: Icons.calendar_month_outlined,
+                      label: 'This month',
+                      value: '$thisMonth',
+                      subtitle: 'Celebrations',
                     ),
                   ),
                 ],
@@ -371,35 +405,19 @@ class DashboardScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     child: KpiStatCard(
-                      icon: Icons.storage_outlined,
-                      label: 'Largest tank',
-                      value: largestTank == 0
-                          ? '—'
-                          : AppFormatters.formatVolume(
-                              largestTank.toDouble(),
-                              unitSystem,
-                            ),
-                      subtitle: 'Recommended tier',
+                      icon: Icons.notifications_active_outlined,
+                      label: 'Next 14 days',
+                      value: '$dueSoon',
+                      subtitle: 'Coming up soon',
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: KpiStatCard(
-                      icon: Icons.schedule_outlined,
-                      label: avgSupplyDays != null
-                          ? 'Avg. supply'
-                          : 'Avg. yield',
-                      value: avgSupplyDays != null
-                          ? '${avgSupplyDays.toStringAsFixed(1)} d'
-                          : (filteredCount == 0
-                              ? '—'
-                              : AppFormatters.formatVolume(
-                                  avgYield,
-                                  unitSystem,
-                                )),
-                      subtitle: avgSupplyDays != null
-                          ? 'Per estimate'
-                          : 'Mean collection',
+                      icon: Icons.star_outline_rounded,
+                      label: 'Favourites',
+                      value: '$favorites',
+                      subtitle: 'Starred contacts',
                     ),
                   ),
                 ],
@@ -408,74 +426,36 @@ class DashboardScreen extends StatelessWidget {
               Row(
                 children: [
                   const Expanded(child: _SectionHeader(title: 'Recent activity')),
-                  if (calculationsController.isEmpty)
+                  if (birthdaysController.isEmpty)
                     TextButton.icon(
                       onPressed: () =>
-                          calculationsController.loadSampleEstimates(now: now),
+                          birthdaysController.loadSampleBirthdays(now: now),
                       icon: const Icon(Icons.auto_awesome_outlined, size: 18),
                       label: const Text('Load samples'),
                     )
                   else if (activeFilter != null)
                     TextButton(
                       onPressed: () =>
-                          calculationsController.setRoofFilter(null),
+                          birthdaysController.setDashboardCategoryFilter(null),
                       child: const Text('Clear filter'),
                     ),
                 ],
               ),
               const SizedBox(height: 10),
-              if (recent.isEmpty)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 28,
-                    ),
-                    child: Column(
-                      children: [
-                        EmptyStateView(
-                          icon: activeFilter == null
-                              ? Icons.inbox_outlined
-                              : Icons.filter_alt_off_outlined,
-                          message: activeFilter == null
-                              ? 'No saved calculations yet.'
-                              : 'No ${activeFilter.label} estimates found.',
-                        ),
-                        const SizedBox(height: 12),
-                        if (activeFilter == null)
-                          OutlinedButton.icon(
-                            onPressed: () => calculationsController
-                                .loadSampleEstimates(now: now),
-                            icon: const Icon(Icons.dataset_outlined),
-                            label: const Text('Load sample estimates'),
-                          )
-                        else
-                          OutlinedButton(
-                            onPressed: () =>
-                                calculationsController.setRoofFilter(null),
-                            child: const Text('Show all roof types'),
-                          ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                ...recent.map(
+              if (upcoming.isNotEmpty)
+                ...upcoming.map(
                   (entry) => Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: CalculationListTile(
-                      title: entry.label,
+                    child: BirthdayListTile(
+                      initials: entry.initials,
+                      name: entry.name,
                       subtitle:
-                          '${entry.roofType.label} • ${AppFormatters.formatArea(entry.roofAreaSqMeters, unitSystem)} • ${_formatActivityDate(entry.createdAt, now)}',
-                      trailingValue: AppFormatters.formatVolume(
-                        entry.harvestableLiters,
-                        unitSystem,
-                      ),
-                      trailingCaption:
-                          'Tank ${AppFormatters.formatVolume(entry.recommendedTankLiters.toDouble(), unitSystem)}',
+                          '${entry.category.label} • ${AppFormatters.formatShortDate(entry.nextBirthdayDate(now))}',
+                      countdownText: entry.countdownLabel(now),
+                      turningAgeText: 'Turning ${entry.turningAge(now)}',
                       isFavorite: entry.isFavorite,
                       onToggleFavorite: () =>
-                          calculationsController.toggleFavorite(entry.id),
+                          birthdaysController.toggleFavorite(entry.id),
                       onTap: () => _openDetailPage(context, entry),
                     ),
                   ),

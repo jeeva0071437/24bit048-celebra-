@@ -1,20 +1,19 @@
-import '../models/harvest_calculation.dart';
+import '../models/birthday_contact.dart';
 import '../models/scheduled_event.dart';
-import '../providers/calculations_controller.dart';
+import '../providers/birthdays_controller.dart';
 import '../providers/checklist_controller.dart';
 import '../providers/scheduled_events_controller.dart';
 
-/// Immutable snapshot of estimates, milestones, tasks, and completion rates.
+/// Immutable snapshot of birthday, milestone, task, and completion statistics.
 class AppStatisticsSnapshot {
   const AppStatisticsSnapshot({
-    required this.totalEstimates,
-    required this.favoriteEstimates,
-    required this.totalYieldLiters,
-    required this.averageYieldLiters,
-    required this.largestTankLiters,
-    required this.estimateMilestonesDone,
-    required this.estimateMilestonesTotal,
-    required this.roofBreakdown,
+    required this.totalBirthdays,
+    required this.favoriteBirthdays,
+    required this.birthdaysThisMonth,
+    required this.upcomingWithin30Days,
+    required this.birthdayMilestonesDone,
+    required this.birthdayMilestonesTotal,
+    required this.categoryBreakdown,
     required this.totalEvents,
     required this.tasksCount,
     required this.tasksCompleted,
@@ -29,14 +28,13 @@ class AppStatisticsSnapshot {
     required this.checklistTotal,
   });
 
-  final int totalEstimates;
-  final int favoriteEstimates;
-  final double totalYieldLiters;
-  final double averageYieldLiters;
-  final int largestTankLiters;
-  final int estimateMilestonesDone;
-  final int estimateMilestonesTotal;
-  final Map<RoofType, int> roofBreakdown;
+  final int totalBirthdays;
+  final int favoriteBirthdays;
+  final int birthdaysThisMonth;
+  final int upcomingWithin30Days;
+  final int birthdayMilestonesDone;
+  final int birthdayMilestonesTotal;
+  final Map<BirthdayCategory, int> categoryBreakdown;
 
   final int totalEvents;
   final int tasksCount;
@@ -59,9 +57,9 @@ class AppStatisticsSnapshot {
   double get milestoneCompletionRate =>
       milestonesCount == 0 ? 0 : milestonesCompleted / milestonesCount;
 
-  double get estimateMilestoneRate => estimateMilestonesTotal == 0
+  double get birthdayMilestoneRate => birthdayMilestonesTotal == 0
       ? 0
-      : estimateMilestonesDone / estimateMilestonesTotal;
+      : birthdayMilestonesDone / birthdayMilestonesTotal;
 
   double get checklistCompletionRate =>
       checklistTotal == 0 ? 0 : checklistCompleted / checklistTotal;
@@ -73,37 +71,40 @@ class AppStatisticsSnapshot {
       totalEvents == 0 ? 0 : (tasksCompleted + milestonesCompleted) / totalEvents;
 }
 
-/// Computes aggregate statistics and completion rates purely from local state.
+/// Computes aggregate Celebra statistics and completion rates locally.
 abstract final class AppStatisticsService {
-  static const int milestonesPerEstimate = 4;
+  static const int milestonesPerBirthday = 4;
 
   static AppStatisticsSnapshot compute({
-    required CalculationsController calculationsController,
+    required BirthdaysController birthdaysController,
     ScheduledEventsController? eventsController,
     ChecklistController? checklistController,
     DateTime? now,
   }) {
     final reference = now ?? DateTime.now();
-    final calcs = calculationsController.calculations;
-    final roofBreakdown = <RoofType, int>{
-      for (final type in RoofType.values) type: 0,
+    final birthdays = birthdaysController.birthdays;
+    final categoryBreakdown = <BirthdayCategory, int>{
+      for (final cat in BirthdayCategory.values) cat: 0,
     };
 
-    var totalYield = 0.0;
-    var largestTank = 0;
     var favoriteCount = 0;
-    var estimateMilestonesDone = 0;
+    var thisMonth = 0;
+    var upcoming30 = 0;
+    var birthdayMilestonesDone = 0;
 
-    for (final calc in calcs) {
-      totalYield += calc.harvestableLiters;
-      if (calc.recommendedTankLiters > largestTank) {
-        largestTank = calc.recommendedTankLiters;
-      }
-      if (calc.isFavorite) {
+    for (final b in birthdays) {
+      if (b.isFavorite) {
         favoriteCount++;
       }
-      estimateMilestonesDone += calc.completedMilestoneIds.length;
-      roofBreakdown[calc.roofType] = (roofBreakdown[calc.roofType] ?? 0) + 1;
+      if (b.birthDate.month == reference.month) {
+        thisMonth++;
+      }
+      if (b.daysUntilNextBirthday(reference) <= 30) {
+        upcoming30++;
+      }
+      birthdayMilestonesDone += b.completedMilestoneIds.length;
+      categoryBreakdown[b.category] =
+          (categoryBreakdown[b.category] ?? 0) + 1;
     }
 
     final events = eventsController?.events ?? const <ScheduledEvent>[];
@@ -150,14 +151,13 @@ abstract final class AppStatisticsService {
             .length;
 
     return AppStatisticsSnapshot(
-      totalEstimates: calcs.length,
-      favoriteEstimates: favoriteCount,
-      totalYieldLiters: totalYield,
-      averageYieldLiters: calcs.isEmpty ? 0 : totalYield / calcs.length,
-      largestTankLiters: largestTank,
-      estimateMilestonesDone: estimateMilestonesDone,
-      estimateMilestonesTotal: calcs.length * milestonesPerEstimate,
-      roofBreakdown: roofBreakdown,
+      totalBirthdays: birthdays.length,
+      favoriteBirthdays: favoriteCount,
+      birthdaysThisMonth: thisMonth,
+      upcomingWithin30Days: upcoming30,
+      birthdayMilestonesDone: birthdayMilestonesDone,
+      birthdayMilestonesTotal: birthdays.length * milestonesPerBirthday,
+      categoryBreakdown: categoryBreakdown,
       totalEvents: events.length,
       tasksCount: tasksCount,
       tasksCompleted: tasksCompleted,

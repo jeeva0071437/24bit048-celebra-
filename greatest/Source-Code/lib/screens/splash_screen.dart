@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-/// Material 3 animated splash screen shown briefly on app launch.
+/// Material 3 animated splash screen shown briefly on Celebra launch.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
@@ -71,7 +71,9 @@ class _SplashScreenState extends State<SplashScreen>
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: <Color>[
-              isDark ? colors.surface : colors.primaryContainer.withValues(alpha: 0.45),
+              isDark
+                  ? colors.surface
+                  : colors.primaryContainer.withValues(alpha: 0.45),
               theme.scaffoldBackgroundColor,
             ],
           ),
@@ -104,7 +106,7 @@ class _SplashScreenState extends State<SplashScreen>
                           ],
                         ),
                         child: Icon(
-                          Icons.water_drop_rounded,
+                          Icons.cake_rounded,
                           size: 46,
                           color: isDark
                               ? colors.onPrimaryContainer
@@ -113,7 +115,7 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                       const SizedBox(height: 24),
                       Text(
-                        'RainWater Calculator',
+                        'Celebra',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.headlineMedium?.copyWith(
                           color: colors.onSurface,
@@ -121,7 +123,7 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Offline rooftop rainwater planner',
+                        'Offline birthday & celebration planner',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           color: colors.onSurfaceVariant,

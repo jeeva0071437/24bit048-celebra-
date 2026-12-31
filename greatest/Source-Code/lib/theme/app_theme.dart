@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Material 3 theme configuration for RainWater Calculator.
+/// Material 3 light and dark theme configuration for Celebra.
 abstract final class AppTheme {
-  static const Color seed = Color(0xFF177B86);
-  static const Color _lightScaffold = Color(0xFFF5F9F8);
-  static const Color _darkScaffold = Color(0xFF101718);
+  static const Color seed = Color(0xFF7B4AE2);
+  static const Color _lightScaffold = Color(0xFFFBF8FF);
+  static const Color _darkScaffold = Color(0xFF131118);
 
   static ThemeData get light => _buildTheme(
         colorScheme: ColorScheme.fromSeed(
@@ -67,7 +67,9 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: const BorderRadius.all(Radius.circular(20)),
-          side: BorderSide(color: colorScheme.outlineVariant.withValues(alpha: 0.6)),
+          side: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+          ),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -86,7 +88,10 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: colorScheme.surfaceContainerLowest,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: colorScheme.outlineVariant),

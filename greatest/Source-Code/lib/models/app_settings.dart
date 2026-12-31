@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'harvest_calculation.dart';
-
 /// Supported display language preference stored locally.
 enum AppLanguage {
   english('English', 'en'),
@@ -19,7 +17,6 @@ enum AppLanguage {
 class AppSettings {
   const AppSettings({
     this.themeMode = ThemeMode.system,
-    this.unitSystem = UnitSystem.metric,
     this.hasCompletedOnboarding = false,
     this.remindersEnabled = true,
     this.reminderLeadDays = 3,
@@ -28,7 +25,6 @@ class AppSettings {
   });
 
   final ThemeMode themeMode;
-  final UnitSystem unitSystem;
   final bool hasCompletedOnboarding;
   final bool remindersEnabled;
   final int reminderLeadDays;
@@ -37,7 +33,6 @@ class AppSettings {
 
   AppSettings copyWith({
     ThemeMode? themeMode,
-    UnitSystem? unitSystem,
     bool? hasCompletedOnboarding,
     bool? remindersEnabled,
     int? reminderLeadDays,
@@ -46,7 +41,6 @@ class AppSettings {
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
-      unitSystem: unitSystem ?? this.unitSystem,
       hasCompletedOnboarding:
           hasCompletedOnboarding ?? this.hasCompletedOnboarding,
       remindersEnabled: remindersEnabled ?? this.remindersEnabled,
@@ -60,7 +54,6 @@ class AppSettings {
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'themeMode': themeMode.name,
-      'unitSystem': unitSystem.name,
       'hasCompletedOnboarding': hasCompletedOnboarding,
       'remindersEnabled': remindersEnabled,
       'reminderLeadDays': reminderLeadDays,
@@ -71,7 +64,6 @@ class AppSettings {
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     final rawTheme = json['themeMode'];
-    final rawUnit = json['unitSystem'];
     final rawOnboarding = json['hasCompletedOnboarding'];
     final rawReminders = json['remindersEnabled'];
     final rawLeadDays = (json['reminderLeadDays'] as num?)?.toInt();
@@ -81,10 +73,6 @@ class AppSettings {
     final themeMode = ThemeMode.values.firstWhere(
       (mode) => mode.name == rawTheme,
       orElse: () => ThemeMode.system,
-    );
-    final unitSystem = UnitSystem.values.firstWhere(
-      (unit) => unit.name == rawUnit,
-      orElse: () => UnitSystem.metric,
     );
     final language = AppLanguage.values.firstWhere(
       (lang) => lang.name == rawLanguage,
@@ -99,7 +87,6 @@ class AppSettings {
 
     return AppSettings(
       themeMode: themeMode,
-      unitSystem: unitSystem,
       hasCompletedOnboarding: rawOnboarding == true,
       remindersEnabled: rawReminders is bool ? rawReminders : true,
       reminderLeadDays: leadDays,

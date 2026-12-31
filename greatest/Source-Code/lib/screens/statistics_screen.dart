@@ -1,29 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/harvest_calculation.dart';
+import '../models/birthday_contact.dart';
 import '../models/scheduled_event.dart';
-import '../providers/calculations_controller.dart';
+import '../providers/birthdays_controller.dart';
 import '../providers/checklist_controller.dart';
 import '../providers/scheduled_events_controller.dart';
 import '../services/app_statistics_service.dart';
-import '../utils/formatters.dart';
 import '../widgets/kpi_stat_card.dart';
 
-/// Statistics screen showing estimate metrics, milestones, and completion rates.
+/// Statistics screen showing birthday metrics, milestones, and completion rates.
 class StatisticsScreen extends StatelessWidget {
   const StatisticsScreen({
     super.key,
-    required this.calculationsController,
+    required this.birthdaysController,
     this.eventsController,
     this.checklistController,
-    this.unitSystem = UnitSystem.metric,
     this.referenceDate,
   });
 
-  final CalculationsController calculationsController;
+  final BirthdaysController birthdaysController;
   final ScheduledEventsController? eventsController;
   final ChecklistController? checklistController;
-  final UnitSystem unitSystem;
   final DateTime? referenceDate;
 
   String _percent(double value) => '${(value * 100).round()}%';
@@ -33,7 +30,7 @@ class StatisticsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final listenables = <Listenable>[
-      calculationsController,
+      birthdaysController,
       ?eventsController,
       ?checklistController,
     ];
@@ -44,7 +41,7 @@ class StatisticsScreen extends StatelessWidget {
         listenable: Listenable.merge(listenables),
         builder: (context, _) {
           final stats = AppStatisticsService.compute(
-            calculationsController: calculationsController,
+            birthdaysController: birthdaysController,
             eventsController: eventsController,
             checklistController: checklistController,
             now: referenceDate,
@@ -57,24 +54,19 @@ class StatisticsScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     child: KpiStatCard(
-                      icon: Icons.layers_outlined,
-                      label: 'Estimates',
-                      value: '${stats.totalEstimates}',
-                      subtitle: '${stats.favoriteEstimates} favourited',
+                      icon: Icons.cake_outlined,
+                      label: 'Birthdays',
+                      value: '${stats.totalBirthdays}',
+                      subtitle: '${stats.favoriteBirthdays} favourited',
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: KpiStatCard(
-                      icon: Icons.water_drop_outlined,
-                      label: 'Total yield',
-                      value: AppFormatters.formatVolume(
-                        stats.totalYieldLiters,
-                        unitSystem,
-                      ),
-                      subtitle: stats.totalEstimates == 0
-                          ? 'No data'
-                          : 'Avg ${AppFormatters.formatVolume(stats.averageYieldLiters, unitSystem)}',
+                      icon: Icons.calendar_month_outlined,
+                      label: 'Next 30 days',
+                      value: '${stats.upcomingWithin30Days}',
+                      subtitle: '${stats.birthdaysThisMonth} this month',
                     ),
                   ),
                 ],
@@ -118,28 +110,28 @@ class StatisticsScreen extends StatelessWidget {
                   child: Column(
                     children: [
                       _RateRow(
-                        label: 'Scheduled tasks',
+                        label: 'Celebration tasks',
                         countText:
                             '${stats.tasksCompleted} / ${stats.tasksCount}',
                         value: stats.taskCompletionRate,
                       ),
                       const SizedBox(height: 14),
                       _RateRow(
-                        label: 'Scheduled milestones',
+                        label: 'Event milestones',
                         countText:
                             '${stats.milestonesCompleted} / ${stats.milestonesCount}',
                         value: stats.milestoneCompletionRate,
                       ),
                       const SizedBox(height: 14),
                       _RateRow(
-                        label: 'Estimate setup milestones',
+                        label: 'Birthday prep milestones',
                         countText:
-                            '${stats.estimateMilestonesDone} / ${stats.estimateMilestonesTotal}',
-                        value: stats.estimateMilestoneRate,
+                            '${stats.birthdayMilestonesDone} / ${stats.birthdayMilestonesTotal}',
+                        value: stats.birthdayMilestoneRate,
                       ),
                       const SizedBox(height: 14),
                       _RateRow(
-                        label: 'Seasonal checklist',
+                        label: 'Celebration checklist',
                         countText:
                             '${stats.checklistCompleted} / ${stats.checklistTotal}',
                         value: stats.checklistCompletionRate,
@@ -192,29 +184,27 @@ class StatisticsScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      ...EventStatus.values.map(
-                        (status) {
-                          final count = stats.statusCounts[status] ?? 0;
-                          final ratio = stats.totalEvents == 0
-                              ? 0.0
-                              : count / stats.totalEvents;
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _RateRow(
-                              label: status.label,
-                              countText: '$count',
-                              value: ratio,
-                            ),
-                          );
-                        },
-                      ),
+                      ...EventStatus.values.map((status) {
+                        final count = stats.statusCounts[status] ?? 0;
+                        final ratio = stats.totalEvents == 0
+                            ? 0.0
+                            : count / stats.totalEvents;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _RateRow(
+                            label: status.label,
+                            countText: '$count',
+                            value: ratio,
+                          ),
+                        );
+                      }),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 24),
               Text(
-                'Estimates by roof type',
+                'Birthdays by group',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -224,15 +214,15 @@ class StatisticsScreen extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
-                    children: RoofType.values.map((roofType) {
-                      final count = stats.roofBreakdown[roofType] ?? 0;
-                      final ratio = stats.totalEstimates == 0
+                    children: BirthdayCategory.values.map((category) {
+                      final count = stats.categoryBreakdown[category] ?? 0;
+                      final ratio = stats.totalBirthdays == 0
                           ? 0.0
-                          : count / stats.totalEstimates;
+                          : count / stats.totalBirthdays;
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: _RateRow(
-                          label: roofType.label,
+                          label: category.label,
                           countText: '$count',
                           value: ratio,
                         ),
@@ -291,7 +281,10 @@ class _RateRow extends StatelessWidget {
         const SizedBox(height: 6),
         ClipRRect(
           borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(value: value.clamp(0.0, 1.0), minHeight: 6),
+          child: LinearProgressIndicator(
+            value: value.clamp(0.0, 1.0),
+            minHeight: 6,
+          ),
         ),
       ],
     );

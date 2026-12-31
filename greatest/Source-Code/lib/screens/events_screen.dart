@@ -1,45 +1,31 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/harvest_calculation.dart';
+import '../models/birthday_contact.dart';
 import '../models/scheduled_event.dart';
-import '../providers/calculations_controller.dart';
+import '../providers/birthdays_controller.dart';
 import '../providers/scheduled_events_controller.dart';
+import '../utils/formatters.dart';
 import '../utils/validators.dart';
 import '../widgets/empty_state_view.dart';
-import 'estimate_detail_screen.dart';
+import '../widgets/theme_mode_sheet.dart';
+import 'birthday_detail_screen.dart';
 
-/// Dated task and milestone management screen with priority and estimate links.
+/// Dated celebration task & event management screen with helpers, RSVP, statuses, and undo.
 class EventsScreen extends StatelessWidget {
   const EventsScreen({
     super.key,
     required this.eventsController,
-    this.calculationsController,
-    this.unitSystem = UnitSystem.metric,
+    this.birthdaysController,
+    this.themeMode = ThemeMode.system,
+    this.onOpenThemeSettings,
     this.referenceDate,
   });
 
   final ScheduledEventsController eventsController;
-  final CalculationsController? calculationsController;
-  final UnitSystem unitSystem;
+  final BirthdaysController? birthdaysController;
+  final ThemeMode themeMode;
+  final VoidCallback? onOpenThemeSettings;
   final DateTime? referenceDate;
-
-  static const List<String> _months = <String>[
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
-  String _formatDate(DateTime date) =>
-      '${_months[date.month - 1]} ${date.day}, ${date.year}';
 
   Future<void> _openEditor(
     BuildContext context, {
@@ -52,8 +38,8 @@ class EventsScreen extends StatelessWidget {
       builder: (sheetContext) => EventEditorSheet(
         editing: editing,
         initialDate: editing?.dueDate ?? DateTime(now.year, now.month, now.day),
-        availableCalculations:
-            calculationsController?.calculations ?? const <HarvestCalculation>[],
+        availableBirthdays:
+            birthdaysController?.birthdays ?? const <BirthdayContact>[],
         onSave: (event) async {
           if (editing == null) {
             await eventsController.add(event);
@@ -131,19 +117,19 @@ class EventsScreen extends StatelessWidget {
     );
   }
 
-  void _openLinkedEstimate(BuildContext context, String calcId) {
-    final calcController = calculationsController;
-    if (calcController == null) {
+  void _openLinkedBirthday(BuildContext context, String birthdayId) {
+    final bController = birthdaysController;
+    if (bController == null) {
       return;
     }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EstimateDetailScreen(
-          calculationId: calcId,
-          calculationsController: calcController,
+        builder: (_) => BirthdayDetailScreen(
+          birthdayId: birthdayId,
+          birthdaysController: bController,
           eventsController: eventsController,
-          unitSystem: unitSystem,
-          onDelete: () => calcController.removeById(calcId),
+          onDelete: () => bController.removeById(birthdayId),
+          referenceDate: referenceDate,
         ),
       ),
     );
@@ -154,15 +140,15 @@ class EventsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final now = referenceDate ?? DateTime.now();
-    final listenable = calculationsController == null
+    final listenable = birthdaysController == null
         ? eventsController
         : Listenable.merge(
-            <Listenable>[eventsController, calculationsController!],
+            <Listenable>[eventsController, birthdaysController!],
           );
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tasks & events'),
+        title: const Text('Celebration events'),
         actions: [
           ListenableBuilder(
             listenable: eventsController,
@@ -182,6 +168,13 @@ class EventsScreen extends StatelessWidget {
               tooltip: 'Load sample schedule',
               onPressed: () => eventsController.loadSampleEvents(now: now),
               icon: const Icon(Icons.dataset_outlined),
+            ),
+          if (onOpenThemeSettings != null)
+            IconButton(
+              tooltip:
+                  'Theme: ${ThemeModeSheet.labelForThemeMode(themeMode)}',
+              onPressed: onOpenThemeSettings,
+              icon: Icon(ThemeModeSheet.iconForThemeMode(themeMode)),
             ),
         ],
       ),
@@ -267,7 +260,7 @@ class EventsScreen extends StatelessWidget {
                           const SizedBox(height: 6),
                           Semantics(
                             label:
-                                'Schedule progress: ${eventsController.completedCount} of $totalEvents completed',
+                                'Celebration progress: ${eventsController.completedCount} of $totalEvents completed',
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(999),
                               child: LinearProgressIndicator(
@@ -368,7 +361,7 @@ class EventsScreen extends StatelessWidget {
                               EmptyStateView(
                                 icon: Icons.event_available_outlined,
                                 message: eventsController.isEmpty
-                                    ? 'No scheduled tasks or events yet.'
+                                    ? 'No celebration tasks or events yet.'
                                     : 'No ${filter.label.toLowerCase()} events.',
                               ),
                               const SizedBox(height: 14),
@@ -396,10 +389,10 @@ class EventsScreen extends StatelessWidget {
                         itemBuilder: (context, index) {
                           final event = items[index];
                           final overdue = event.isOverdue(now);
-                          final linkedCalc = event.linkedCalculationId == null
+                          final linkedBirthday = event.linkedBirthdayId == null
                               ? null
-                              : calculationsController
-                                  ?.findById(event.linkedCalculationId!);
+                              : birthdaysController
+                                  ?.findById(event.linkedBirthdayId!);
 
                           final (priorityBg, priorityFg) =
                               switch (event.priority) {
@@ -419,8 +412,7 @@ class EventsScreen extends StatelessWidget {
 
                           return Card(
                             child: Padding(
-                              padding:
-                                  const EdgeInsets.fromLTRB(8, 8, 4, 10),
+                              padding: const EdgeInsets.fromLTRB(8, 8, 4, 10),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -467,7 +459,7 @@ class EventsScreen extends StatelessWidget {
                                       children: [
                                         const SizedBox(height: 2),
                                         Text(
-                                          '${event.kind.label} • ${event.category.label} • ${_formatDate(event.dueDate)}',
+                                          '${event.kind.label} • ${event.category.label} • ${AppFormatters.formatFullDate(event.dueDate)}',
                                           style: theme.textTheme.bodySmall
                                               ?.copyWith(
                                             color: colors.onSurfaceVariant,
@@ -489,10 +481,7 @@ class EventsScreen extends StatelessWidget {
                                       tooltip: 'Event options',
                                       onSelected: (value) {
                                         if (value == 'edit') {
-                                          _openEditor(
-                                            context,
-                                            editing: event,
-                                          );
+                                          _openEditor(context, editing: event);
                                         } else if (value == 'delete') {
                                           _deleteWithUndo(context, event);
                                         }
@@ -507,9 +496,8 @@ class EventsScreen extends StatelessWidget {
                                           value: 'delete',
                                           child: Text(
                                             'Delete event',
-                                            style: TextStyle(
-                                              color: colors.error,
-                                            ),
+                                            style:
+                                                TextStyle(color: colors.error),
                                           ),
                                         ),
                                       ],
@@ -524,37 +512,9 @@ class EventsScreen extends StatelessWidget {
                                       spacing: 8,
                                       runSpacing: 6,
                                       children: [
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 4,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: overdue
-                                                ? colors.errorContainer
-                                                : event.isDone
-                                                    ? colors
-                                                        .surfaceContainerHighest
-                                                    : colors.secondaryContainer,
-                                            borderRadius:
-                                                BorderRadius.circular(999),
-                                          ),
-                                          child: Text(
-                                            event.countdownLabel(now),
-                                            style: theme.textTheme.labelSmall
-                                                ?.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                              color: overdue
-                                                  ? colors.onErrorContainer
-                                                  : event.isDone
-                                                      ? colors.onSurfaceVariant
-                                                      : colors
-                                                          .onSecondaryContainer,
-                                            ),
-                                          ),
-                                        ),
                                         PopupMenuButton<EventStatus>(
-                                          tooltip: 'Change status for ${event.title}',
+                                          tooltip:
+                                              'Change status for ${event.title}',
                                           initialValue: event.status,
                                           onSelected: (status) =>
                                               _changeStatusWithUndo(
@@ -593,7 +553,36 @@ class EventsScreen extends StatelessWidget {
                                         Container(
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 8,
-                                            vertical: 3,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: overdue
+                                                ? colors.errorContainer
+                                                : event.isDone
+                                                    ? colors
+                                                        .surfaceContainerHighest
+                                                    : colors.secondaryContainer,
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                          ),
+                                          child: Text(
+                                            event.countdownLabel(now),
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: overdue
+                                                  ? colors.onErrorContainer
+                                                  : event.isDone
+                                                      ? colors.onSurfaceVariant
+                                                      : colors
+                                                          .onSecondaryContainer,
+                                            ),
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
                                           ),
                                           decoration: BoxDecoration(
                                             color: priorityBg,
@@ -609,19 +598,19 @@ class EventsScreen extends StatelessWidget {
                                             ),
                                           ),
                                         ),
-                                        if (linkedCalc != null)
+                                        if (linkedBirthday != null)
                                           ActionChip(
                                             avatar: const Icon(
-                                              Icons.link,
+                                              Icons.cake_outlined,
                                               size: 16,
                                             ),
-                                            label: Text(linkedCalc.label),
+                                            label: Text(linkedBirthday.name),
                                             visualDensity:
                                                 VisualDensity.compact,
                                             onPressed: () =>
-                                                _openLinkedEstimate(
+                                                _openLinkedBirthday(
                                               context,
-                                              linkedCalc.id,
+                                              linkedBirthday.id,
                                             ),
                                           ),
                                         ActionChip(
@@ -697,7 +686,7 @@ class _SummaryPill extends StatelessWidget {
   }
 }
 
-/// Modal sheet for managing helper assignment, family roles, and RSVP status.
+/// Modal sheet for managing family roles, helper assignment, and RSVP tracking.
 class HelperRosterSheet extends StatefulWidget {
   const HelperRosterSheet({
     super.key,
@@ -714,7 +703,7 @@ class HelperRosterSheet extends StatefulWidget {
 
 class _HelperRosterSheetState extends State<HelperRosterSheet> {
   final TextEditingController _nameController = TextEditingController();
-  HelperRole _selectedRole = HelperRole.coordinator;
+  HelperRole _selectedRole = HelperRole.host;
 
   @override
   void dispose() {
@@ -805,7 +794,7 @@ class _HelperRosterSheetState extends State<HelperRosterSheet> {
                   controller: _nameController,
                   onSubmitted: (_) => _assignHelper(),
                   decoration: const InputDecoration(
-                    labelText: 'Member or helper name',
+                    labelText: 'Family or helper name',
                     hintText: 'e.g. Meera',
                     prefixIcon: Icon(Icons.person_add_alt_1_outlined),
                   ),
@@ -816,9 +805,7 @@ class _HelperRosterSheetState extends State<HelperRosterSheet> {
                     Expanded(
                       child: DropdownButtonFormField<HelperRole>(
                         initialValue: _selectedRole,
-                        decoration: const InputDecoration(
-                          labelText: 'Role',
-                        ),
+                        decoration: const InputDecoration(labelText: 'Role'),
                         items: HelperRole.values
                             .map(
                               (role) => DropdownMenuItem<HelperRole>(
@@ -912,21 +899,21 @@ class _HelperRosterSheetState extends State<HelperRosterSheet> {
   }
 }
 
-/// Reusable modal form for creating or editing dated tasks and milestones.
+/// Reusable modal form for creating or editing dated celebration tasks & milestones.
 class EventEditorSheet extends StatefulWidget {
   const EventEditorSheet({
     super.key,
     this.editing,
     required this.initialDate,
-    this.initialLinkedCalculationId,
-    this.availableCalculations = const <HarvestCalculation>[],
+    this.initialLinkedBirthdayId,
+    this.availableBirthdays = const <BirthdayContact>[],
     required this.onSave,
   });
 
   final ScheduledEvent? editing;
   final DateTime initialDate;
-  final String? initialLinkedCalculationId;
-  final List<HarvestCalculation> availableCalculations;
+  final String? initialLinkedBirthdayId;
+  final List<BirthdayContact> availableBirthdays;
   final Future<void> Function(ScheduledEvent event) onSave;
 
   @override
@@ -941,7 +928,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
   late EventPriority _priority;
   late EventCategory _category;
   late DateTime _dueDate;
-  String? _linkedCalculationId;
+  String? _linkedBirthdayId;
 
   @override
   void initState() {
@@ -950,13 +937,12 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
     _notesController.text = widget.editing?.notes ?? '';
     _kind = widget.editing?.kind ?? EventKind.task;
     _priority = widget.editing?.priority ?? EventPriority.medium;
-    _category = widget.editing?.category ?? EventCategory.inspection;
+    _category = widget.editing?.category ?? EventCategory.party;
     _dueDate = widget.initialDate;
-    final candidateId = widget.editing?.linkedCalculationId ??
-        widget.initialLinkedCalculationId;
-    final exists = widget.availableCalculations
-        .any((calc) => calc.id == candidateId);
-    _linkedCalculationId = exists ? candidateId : null;
+    final candidateId =
+        widget.editing?.linkedBirthdayId ?? widget.initialLinkedBirthdayId;
+    final exists = widget.availableBirthdays.any((b) => b.id == candidateId);
+    _linkedBirthdayId = exists ? candidateId : null;
   }
 
   @override
@@ -990,8 +976,8 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
             priority: _priority,
             category: _category,
             dueDate: _dueDate,
-            linkedCalculationId: _linkedCalculationId,
-            clearLinkedCalculation: _linkedCalculationId == null,
+            linkedBirthdayId: _linkedBirthdayId,
+            clearLinkedBirthday: _linkedBirthdayId == null,
             notes: _notesController.text.trim(),
           )
         : ScheduledEvent(
@@ -1001,7 +987,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
             priority: _priority,
             category: _category,
             dueDate: _dueDate,
-            linkedCalculationId: _linkedCalculationId,
+            linkedBirthdayId: _linkedBirthdayId,
             notes: _notesController.text.trim(),
           );
     await widget.onSave(event);
@@ -1054,7 +1040,7 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                 controller: _titleController,
                 decoration: const InputDecoration(
                   labelText: 'Title',
-                  hintText: 'e.g. Clean gutter screens',
+                  hintText: 'e.g. Order mango cheesecake',
                 ),
                 validator: (value) => AppValidators.requiredText(
                   value,
@@ -1109,28 +1095,28 @@ class _EventEditorSheetState extends State<EventEditorSheet> {
                   'Due date: ${_dueDate.year}-${_dueDate.month.toString().padLeft(2, '0')}-${_dueDate.day.toString().padLeft(2, '0')}',
                 ),
               ),
-              if (widget.availableCalculations.isNotEmpty) ...[
+              if (widget.availableBirthdays.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String?>(
-                  initialValue: _linkedCalculationId,
+                  initialValue: _linkedBirthdayId,
                   decoration: const InputDecoration(
-                    labelText: 'Linked estimate (optional)',
-                    prefixIcon: Icon(Icons.link),
+                    labelText: 'Linked birthday (optional)',
+                    prefixIcon: Icon(Icons.cake_outlined),
                   ),
                   items: <DropdownMenuItem<String?>>[
                     const DropdownMenuItem<String?>(
                       value: null,
                       child: Text('None'),
                     ),
-                    ...widget.availableCalculations.map(
-                      (calc) => DropdownMenuItem<String?>(
-                        value: calc.id,
-                        child: Text(calc.label),
+                    ...widget.availableBirthdays.map(
+                      (birthday) => DropdownMenuItem<String?>(
+                        value: birthday.id,
+                        child: Text(birthday.name),
                       ),
                     ),
                   ],
                   onChanged: (value) =>
-                      setState(() => _linkedCalculationId = value),
+                      setState(() => _linkedBirthdayId = value),
                 ),
               ],
               const SizedBox(height: 12),

@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/harvest_calculation.dart';
-import '../providers/calculations_controller.dart';
+import '../models/birthday_contact.dart';
+import '../providers/birthdays_controller.dart';
 import '../providers/scheduled_events_controller.dart';
 import '../utils/formatters.dart';
 import '../widgets/kpi_stat_card.dart';
-import 'calculator_screen.dart';
+import 'birthday_form_screen.dart';
 import 'events_screen.dart';
 
 class _MilestoneSpec {
@@ -32,51 +32,51 @@ class _IdeaSpec {
   final String description;
 }
 
-/// Full detail page for a saved estimate with notes, reminders, ideas, and milestones.
-class EstimateDetailScreen extends StatefulWidget {
-  const EstimateDetailScreen({
+/// Birthday detail page with notes, reminders, gift/celebration ideas, and milestones.
+class BirthdayDetailScreen extends StatefulWidget {
+  const BirthdayDetailScreen({
     super.key,
-    required this.calculationId,
-    required this.calculationsController,
+    required this.birthdayId,
+    required this.birthdaysController,
     this.eventsController,
-    this.unitSystem = UnitSystem.metric,
     this.onDelete,
+    this.referenceDate,
   });
 
-  final String calculationId;
-  final CalculationsController calculationsController;
+  final String birthdayId;
+  final BirthdaysController birthdaysController;
   final ScheduledEventsController? eventsController;
-  final UnitSystem unitSystem;
   final VoidCallback? onDelete;
+  final DateTime? referenceDate;
 
   static const List<_MilestoneSpec> _milestones = <_MilestoneSpec>[
     _MilestoneSpec(
-      id: 'measured',
-      title: 'Catchment measured',
-      subtitle: 'Confirmed roof area and gutter slope',
+      id: 'gift_picked',
+      title: 'Gift chosen',
+      subtitle: 'Picked a thoughtful present or experience',
     ),
     _MilestoneSpec(
-      id: 'first_flush_planned',
-      title: 'First-flush planned',
-      subtitle: 'Sized diverter and leaf-guard screen',
+      id: 'card_written',
+      title: 'Card signed',
+      subtitle: 'Wrote a personal birthday message',
     ),
     _MilestoneSpec(
-      id: 'tank_selected',
-      title: 'Storage tank selected',
-      subtitle: 'Chosen tank tier and base footprint',
+      id: 'cake_ordered',
+      title: 'Cake & treat planned',
+      subtitle: 'Confirmed flavor, candles, or dinner spot',
     ),
     _MilestoneSpec(
-      id: 'installed',
-      title: 'System installed & tested',
-      subtitle: 'Verified inflow, overflow, and outlet seals',
+      id: 'wishes_sent',
+      title: 'Celebrated & wished',
+      subtitle: 'Shared wishes, photos, or party moment',
     ),
   ];
 
   @override
-  State<EstimateDetailScreen> createState() => _EstimateDetailScreenState();
+  State<BirthdayDetailScreen> createState() => _BirthdayDetailScreenState();
 }
 
-class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
+class _BirthdayDetailScreenState extends State<BirthdayDetailScreen> {
   final TextEditingController _notesController = TextEditingController();
   final TextEditingController _reminderController = TextEditingController();
   bool _notesInitialized = false;
@@ -88,68 +88,85 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
     super.dispose();
   }
 
-  List<_IdeaSpec> _buildIdeas(HarvestCalculation calc) {
+  List<_IdeaSpec> _buildIdeas(BirthdayContact birthday, DateTime now) {
     final ideas = <_IdeaSpec>[];
+    final turning = birthday.turningAge(now);
 
-    if (!calc.applyFirstFlush) {
-      ideas.add(
-        const _IdeaSpec(
-          icon: Icons.filter_alt_outlined,
-          title: 'Add a first-flush diverter',
-          description:
-              'Diverting the initial 2 mm of rainfall keeps dust and bird debris out of stored water.',
-        ),
-      );
-    }
-
-    if (calc.roofType.runoffCoefficient < 0.85) {
+    if (birthday.giftIdeas.trim().isNotEmpty) {
       ideas.add(
         _IdeaSpec(
-          icon: Icons.cleaning_services_outlined,
-          title: 'Boost catchment efficiency',
-          description:
-              'Periodic brushing and smooth gutter lining reduce absorption loss on porous roof surfaces.',
-        ),
-      );
-    }
-
-    if (calc.recommendedTankLiters >= 5000) {
-      ideas.add(
-        const _IdeaSpec(
-          icon: Icons.hub_outlined,
-          title: 'Consider a modular twin-tank setup',
-          description:
-              'Splitting large storage into linked tanks simplifies sediment cleaning and placement.',
+          icon: Icons.card_giftcard_outlined,
+          title: 'Saved gift ideas',
+          description: birthday.giftIdeas,
         ),
       );
     } else {
       ideas.add(
         const _IdeaSpec(
-          icon: Icons.grass_outlined,
-          title: 'Pair overflow with a recharge pit',
+          icon: Icons.card_giftcard_outlined,
+          title: 'Jot down gift ideas early',
           description:
-              'Routing excess monsoon flow into soil helps restore local groundwater safely.',
+              'Edit this contact to save wishlists, sizes, or favorite treats.',
         ),
       );
     }
 
-    if (calc.estimatedSupplyDays == null) {
+    if (turning % 10 == 0 || turning == 18 || turning == 21 || turning == 25) {
       ideas.add(
-        const _IdeaSpec(
-          icon: Icons.groups_outlined,
-          title: 'Estimate household supply days',
+        _IdeaSpec(
+          icon: Icons.auto_awesome_outlined,
+          title: 'Milestone $turning celebration',
           description:
-              'Add household size and daily demand per person to see how long this reserve lasts.',
+              'Plan a keepsake photo collage, group dinner, or surprise video toast.',
         ),
       );
+    }
+
+    switch (birthday.category) {
+      case BirthdayCategory.family:
+        ideas.add(
+          const _IdeaSpec(
+            icon: Icons.family_restroom_outlined,
+            title: 'Family dinner & memory jar',
+            description:
+                'Cook their favorite meal and have everyone drop a favorite memory note.',
+          ),
+        );
+      case BirthdayCategory.friends:
+        ideas.add(
+          const _IdeaSpec(
+            icon: Icons.groups_outlined,
+            title: 'Game night or coffee hangout',
+            description:
+                'Coordinate a casual group meetup with a shared playlist.',
+          ),
+        );
+      case BirthdayCategory.work:
+        ideas.add(
+          const _IdeaSpec(
+            icon: Icons.work_outline,
+            title: 'Team card & treat break',
+            description:
+                'Circulate a team card and bring coffee or pastries for a quick break.',
+          ),
+        );
+      case BirthdayCategory.vip:
+        ideas.add(
+          const _IdeaSpec(
+            icon: Icons.celebration_outlined,
+            title: 'Experience gift & handwritten note',
+            description:
+                'Pair concert, spa, or travel vouchers with a heartfelt letter.',
+          ),
+        );
     }
 
     return ideas;
   }
 
   Future<void> _saveNotes() async {
-    await widget.calculationsController.updateNotes(
-      widget.calculationId,
+    await widget.birthdaysController.updateNotes(
+      widget.birthdayId,
       _notesController.text,
     );
     if (!mounted) {
@@ -165,10 +182,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
     if (text.isEmpty) {
       return;
     }
-    await widget.calculationsController.addReminder(
-      widget.calculationId,
-      text,
-    );
+    await widget.birthdaysController.addReminder(widget.birthdayId, text);
     _reminderController.clear();
   }
 
@@ -177,7 +191,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
     if (widget.onDelete != null) {
       widget.onDelete!();
     } else {
-      widget.calculationsController.removeById(widget.calculationId);
+      widget.birthdaysController.removeById(widget.birthdayId);
     }
   }
 
@@ -185,8 +199,9 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final controller = widget.calculationsController;
+    final controller = widget.birthdaysController;
     final eventsController = widget.eventsController;
+    final now = widget.referenceDate ?? DateTime.now();
     final listenable = eventsController == null
         ? controller
         : Listenable.merge(<Listenable>[controller, eventsController]);
@@ -194,53 +209,53 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
     return ListenableBuilder(
       listenable: listenable,
       builder: (context, _) {
-        final calc = controller.findById(widget.calculationId);
-        if (calc == null) {
+        final birthday = controller.findById(widget.birthdayId);
+        if (birthday == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Estimate details')),
-            body: const Center(child: Text('Estimate no longer available')),
+            appBar: AppBar(title: const Text('Birthday details')),
+            body: const Center(child: Text('Birthday no longer available')),
           );
         }
 
         if (!_notesInitialized) {
-          _notesController.text = calc.notes;
+          _notesController.text = birthday.notes;
           _notesInitialized = true;
         }
 
-        final ideas = _buildIdeas(calc);
-        final completedCount = EstimateDetailScreen._milestones
-            .where((m) => calc.completedMilestoneIds.contains(m.id))
+        final ideas = _buildIdeas(birthday, now);
+        final completedCount = BirthdayDetailScreen._milestones
+            .where((m) => birthday.completedMilestoneIds.contains(m.id))
             .length;
-        final totalMilestones = EstimateDetailScreen._milestones.length;
+        final totalMilestones = BirthdayDetailScreen._milestones.length;
         final progress = completedCount / totalMilestones;
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(calc.label),
+            title: Text(birthday.name),
             actions: [
               IconButton(
-                tooltip: calc.isFavorite
+                tooltip: birthday.isFavorite
                     ? 'Remove favorite'
                     : 'Add to favorites',
-                onPressed: () => controller.toggleFavorite(calc.id),
+                onPressed: () => controller.toggleFavorite(birthday.id),
                 icon: Icon(
-                  calc.isFavorite
+                  birthday.isFavorite
                       ? Icons.star_rounded
                       : Icons.star_outline_rounded,
-                  color: calc.isFavorite
+                  color: birthday.isFavorite
                       ? colors.tertiary
                       : colors.onSurfaceVariant,
                 ),
               ),
               IconButton(
-                tooltip: 'Edit estimate',
+                tooltip: 'Edit birthday',
                 onPressed: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => CalculatorScreen(
-                        calculationsController: controller,
-                        editingCalculation: calc,
-                        unitSystem: widget.unitSystem,
+                      builder: (_) => BirthdayFormScreen(
+                        birthdaysController: controller,
+                        editingBirthday: birthday,
+                        referenceDate: widget.referenceDate,
                       ),
                     ),
                   );
@@ -248,7 +263,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                 icon: const Icon(Icons.edit_outlined),
               ),
               IconButton(
-                tooltip: 'Delete estimate',
+                tooltip: 'Delete birthday',
                 onPressed: _handleDelete,
                 icon: Icon(Icons.delete_outline, color: colors.error),
               ),
@@ -258,7 +273,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
             children: [
               Text(
-                '${calc.roofType.label} • ${calc.rainfallPeriod.label} • Runoff ${calc.roofType.runoffCoefficient.toStringAsFixed(2)}',
+                '${birthday.category.label} • Born ${AppFormatters.formatFullDate(birthday.birthDate)}',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
@@ -268,61 +283,25 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                 children: [
                   Expanded(
                     child: KpiStatCard(
-                      icon: Icons.water_drop_outlined,
-                      label: 'Harvestable yield',
-                      value: AppFormatters.formatVolume(
-                        calc.harvestableLiters,
-                        widget.unitSystem,
-                      ),
-                      subtitle: AppFormatters.formatRainfall(
-                        calc.rainfallMm,
-                        widget.unitSystem,
+                      icon: Icons.hourglass_bottom_outlined,
+                      label: 'Countdown',
+                      value: birthday.countdownLabel(now),
+                      subtitle: AppFormatters.formatShortDate(
+                        birthday.nextBirthdayDate(now),
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: KpiStatCard(
-                      icon: Icons.storage_outlined,
-                      label: 'Recommended tank',
-                      value: AppFormatters.formatVolume(
-                        calc.recommendedTankLiters.toDouble(),
-                        widget.unitSystem,
-                      ),
-                      subtitle: AppFormatters.formatArea(
-                        calc.roofAreaSqMeters,
-                        widget.unitSystem,
-                      ),
+                      icon: Icons.cake_outlined,
+                      label: 'Turning',
+                      value: '${birthday.turningAge(now)}',
+                      subtitle: 'Next birthday age',
                     ),
                   ),
                 ],
               ),
-              if (calc.estimatedSupplyDays != null || calc.applyFirstFlush) ...[
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        if (calc.applyFirstFlush)
-                          _InfoRow(
-                            label: 'First-flush diversion',
-                            value: AppFormatters.formatVolume(
-                              calc.firstFlushLiters,
-                              widget.unitSystem,
-                            ),
-                          ),
-                        if (calc.estimatedSupplyDays != null)
-                          _InfoRow(
-                            label: 'Estimated supply',
-                            value:
-                                '${calc.estimatedSupplyDays!.toStringAsFixed(1)} days',
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
               const SizedBox(height: 24),
               Text(
                 'Notes',
@@ -343,7 +322,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                         maxLines: 5,
                         decoration: const InputDecoration(
                           hintText:
-                              'Add site observations, gutter slope, or pipe routing notes...',
+                              'Add cake preferences, party notes, or sizes...',
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -379,7 +358,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                               controller: _reminderController,
                               onSubmitted: (_) => _addReminder(),
                               decoration: const InputDecoration(
-                                hintText: 'Add a maintenance reminder...',
+                                hintText: 'Add a birthday reminder...',
                               ),
                             ),
                           ),
@@ -392,7 +371,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      if (calc.reminders.isEmpty)
+                      if (birthday.reminders.isEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           child: Text(
@@ -403,12 +382,12 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                           ),
                         )
                       else
-                        ...calc.reminders.map(
+                        ...birthday.reminders.map(
                           (reminder) => CheckboxListTile(
                             contentPadding: EdgeInsets.zero,
                             value: reminder.isDone,
                             onChanged: (_) => controller.toggleReminder(
-                              calc.id,
+                              birthday.id,
                               reminder.id,
                             ),
                             title: Text(
@@ -423,7 +402,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                             secondary: IconButton(
                               tooltip: 'Remove reminder',
                               onPressed: () => controller.removeReminder(
-                                calc.id,
+                                birthday.id,
                                 reminder.id,
                               ),
                               icon: const Icon(Icons.close, size: 18),
@@ -501,13 +480,13 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
               const SizedBox(height: 10),
               Card(
                 child: Column(
-                  children: EstimateDetailScreen._milestones
+                  children: BirthdayDetailScreen._milestones
                       .map(
                         (milestone) => CheckboxListTile(
-                          value: calc.completedMilestoneIds
+                          value: birthday.completedMilestoneIds
                               .contains(milestone.id),
                           onChanged: (_) => controller.toggleMilestone(
-                            calc.id,
+                            birthday.id,
                             milestone.id,
                           ),
                           title: Text(milestone.title),
@@ -523,7 +502,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Linked tasks & milestones',
+                        'Linked celebration tasks',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -531,14 +510,13 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                     ),
                     TextButton.icon(
                       onPressed: () {
-                        final now = DateTime.now();
                         showModalBottomSheet<void>(
                           context: context,
                           isScrollControlled: true,
                           builder: (_) => EventEditorSheet(
                             initialDate: DateTime(now.year, now.month, now.day),
-                            initialLinkedCalculationId: calc.id,
-                            availableCalculations: controller.calculations,
+                            initialLinkedBirthdayId: birthday.id,
+                            availableBirthdays: controller.birthdays,
                             onSave: eventsController.add,
                           ),
                         );
@@ -553,12 +531,12 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                   child: Builder(
                     builder: (context) {
                       final linked =
-                          eventsController.eventsForCalculation(calc.id);
+                          eventsController.eventsForBirthday(birthday.id);
                       if (linked.isEmpty) {
                         return Padding(
                           padding: const EdgeInsets.all(16),
                           child: Text(
-                            'No dated tasks or milestones linked to this estimate yet.',
+                            'No celebration tasks linked to ${birthday.name} yet.',
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: colors.onSurfaceVariant,
                             ),
@@ -574,7 +552,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                                     eventsController.toggleDone(event.id),
                                 title: Text(event.title),
                                 subtitle: Text(
-                                  '${event.kind.label} • ${event.priority.label} priority • ${event.countdownLabel(DateTime.now())}',
+                                  '${event.kind.label} • ${event.priority.label} priority • ${event.countdownLabel(now)}',
                                 ),
                               ),
                             )
@@ -589,7 +567,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                 onPressed: _handleDelete,
                 icon: Icon(Icons.delete_outline, color: colors.error),
                 label: Text(
-                  'Delete estimate',
+                  'Delete birthday',
                   style: TextStyle(color: colors.error),
                 ),
               ),
@@ -597,42 +575,6 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
           ),
         );
       },
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Text(
-            value,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurface,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

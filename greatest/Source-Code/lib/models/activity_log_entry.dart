@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// Domain category for an offline activity log entry.
 enum ActivityCategory {
-  calculation('Estimate', Icons.calculate_outlined),
-  event('Schedule', Icons.event_note_outlined),
+  birthday('Birthday', Icons.cake_outlined),
+  event('Event', Icons.event_note_outlined),
   checklist('Checklist', Icons.checklist_outlined),
   settings('Settings', Icons.tune_outlined);
 
@@ -55,7 +55,7 @@ class ActivityLogEntry {
       id: (json['id'] as String?) ?? '',
       category: ActivityCategory.values.firstWhere(
         (item) => item.name == rawCategory,
-        orElse: () => ActivityCategory.calculation,
+        orElse: () => ActivityCategory.birthday,
       ),
       title: (json['title'] as String?) ?? 'Activity recorded',
       details: (json['details'] as String?) ?? '',

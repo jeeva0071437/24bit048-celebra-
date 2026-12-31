@@ -1,40 +1,44 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/harvest_calculation.dart';
-import '../providers/calculations_controller.dart';
+import '../models/birthday_contact.dart';
+import '../providers/birthdays_controller.dart';
+import '../providers/scheduled_events_controller.dart';
 import '../utils/formatters.dart';
-import '../widgets/calculation_list_tile.dart';
+import '../widgets/birthday_list_tile.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/theme_mode_sheet.dart';
-import 'calculator_screen.dart';
-import 'estimate_detail_screen.dart';
+import 'birthday_detail_screen.dart';
+import 'birthday_form_screen.dart';
 
-/// Searchable directory of saved estimates with sorting and roof category filters.
-class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({
+/// Searchable birthday directory with sorting, category & favourite filters, edit, and delete.
+class BirthdayDirectoryScreen extends StatefulWidget {
+  const BirthdayDirectoryScreen({
     super.key,
-    required this.calculationsController,
-    this.unitSystem = UnitSystem.metric,
+    required this.birthdaysController,
+    this.eventsController,
     this.themeMode = ThemeMode.system,
     this.onOpenThemeSettings,
+    this.referenceDate,
   });
 
-  final CalculationsController calculationsController;
-  final UnitSystem unitSystem;
+  final BirthdaysController birthdaysController;
+  final ScheduledEventsController? eventsController;
   final ThemeMode themeMode;
   final VoidCallback? onOpenThemeSettings;
+  final DateTime? referenceDate;
 
   @override
-  State<HistoryScreen> createState() => _HistoryScreenState();
+  State<BirthdayDirectoryScreen> createState() =>
+      _BirthdayDirectoryScreenState();
 }
 
-class _HistoryScreenState extends State<HistoryScreen> {
+class _BirthdayDirectoryScreenState extends State<BirthdayDirectoryScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _searchController.text = widget.calculationsController.searchQuery;
+    _searchController.text = widget.birthdaysController.searchQuery;
   }
 
   @override
@@ -43,9 +47,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     super.dispose();
   }
 
-  Future<void> _deleteWithUndo(HarvestCalculation calculation) async {
+  Future<void> _deleteWithUndo(BirthdayContact birthday) async {
     final removed =
-        await widget.calculationsController.removeById(calculation.id);
+        await widget.birthdaysController.removeById(birthday.id);
     if (removed == null || !mounted) {
       return;
     }
@@ -54,10 +58,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: Text('Removed "${removed.label}"'),
+        content: Text('Removed "${removed.name}"'),
         action: SnackBarAction(
           label: 'Undo',
-          onPressed: () => widget.calculationsController.restore(removed),
+          onPressed: () => widget.birthdaysController.restore(removed),
         ),
       ),
     );
@@ -68,9 +72,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Clear all saved estimates?'),
+          title: const Text('Clear all saved birthdays?'),
           content: const Text(
-            'This removes every saved estimate from local storage on this device.',
+            'This removes every saved birthday from local storage on this device.',
           ),
           actions: [
             TextButton(
@@ -87,35 +91,36 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
 
     if (confirmed == true) {
-      await widget.calculationsController.clearAll();
+      await widget.birthdaysController.clearAll();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Cleared all saved estimates')),
+          const SnackBar(content: Text('Cleared all saved birthdays')),
         );
       }
     }
   }
 
-  void _editEstimate(HarvestCalculation calculation) {
+  void _editBirthday(BirthdayContact birthday) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => CalculatorScreen(
-          calculationsController: widget.calculationsController,
-          editingCalculation: calculation,
-          unitSystem: widget.unitSystem,
+        builder: (_) => BirthdayFormScreen(
+          birthdaysController: widget.birthdaysController,
+          editingBirthday: birthday,
+          referenceDate: widget.referenceDate,
         ),
       ),
     );
   }
 
-  void _openDetailPage(HarvestCalculation calculation) {
+  void _openDetailPage(BirthdayContact birthday) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EstimateDetailScreen(
-          calculationId: calculation.id,
-          calculationsController: widget.calculationsController,
-          unitSystem: widget.unitSystem,
-          onDelete: () => _deleteWithUndo(calculation),
+        builder: (_) => BirthdayDetailScreen(
+          birthdayId: birthday.id,
+          birthdaysController: widget.birthdaysController,
+          eventsController: widget.eventsController,
+          onDelete: () => _deleteWithUndo(birthday),
+          referenceDate: widget.referenceDate,
         ),
       ),
     );
@@ -123,25 +128,26 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   void _clearSearch() {
     _searchController.clear();
-    widget.calculationsController.setSearchQuery('');
+    widget.birthdaysController.setSearchQuery('');
   }
 
   void _resetAllFilters() {
     _searchController.clear();
-    widget.calculationsController.resetDirectoryFilters();
+    widget.birthdaysController.resetDirectoryFilters();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final controller = widget.calculationsController;
+    final controller = widget.birthdaysController;
+    final now = widget.referenceDate ?? DateTime.now();
 
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
-        final items = controller.directoryCalculations;
-        final activeFilter = controller.directoryRoofFilter;
+        final items = controller.directoryBirthdays(now: now);
+        final activeFilter = controller.directoryCategoryFilter;
         final favoritesOnly = controller.favoritesOnly;
         final sortOption = controller.sortOption;
         final hasActiveQueryOrFilter =
@@ -151,11 +157,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('History'),
+            title: const Text('Birthdays'),
             actions: [
               if (!controller.isEmpty)
                 IconButton(
-                  tooltip: 'Clear all estimates',
+                  tooltip: 'Clear all birthdays',
                   onPressed: _confirmClearAll,
                   icon: const Icon(Icons.delete_sweep_outlined),
                 ),
@@ -179,7 +185,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   onChanged: controller.setSearchQuery,
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText: 'Search by name, roof type, or period...',
+                    hintText: 'Search by name, group, or gift idea...',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: controller.searchQuery.isEmpty
                         ? null
@@ -217,17 +223,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         label: const Text('All'),
                         selected: activeFilter == null,
                         onSelected: (_) =>
-                            controller.setDirectoryRoofFilter(null),
+                            controller.setDirectoryCategoryFilter(null),
                       ),
                     ),
-                    ...RoofType.values.map(
-                      (roofType) => Padding(
+                    ...BirthdayCategory.values.map(
+                      (category) => Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: FilterChip(
-                          label: Text(roofType.label),
-                          selected: activeFilter == roofType,
+                          label: Text(category.label),
+                          selected: activeFilter == category,
                           onSelected: (_) =>
-                              controller.setDirectoryRoofFilter(roofType),
+                              controller.setDirectoryCategoryFilter(category),
                         ),
                       ),
                     ),
@@ -240,19 +246,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        '${items.length} ${items.length == 1 ? 'estimate' : 'estimates'}',
+                        '${items.length} ${items.length == 1 ? 'birthday' : 'birthdays'}',
                         style: theme.textTheme.labelLarge?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
                       ),
                     ),
-                    PopupMenuButton<CalculationSortOption>(
-                      tooltip: 'Sort estimates',
+                    PopupMenuButton<BirthdaySortOption>(
+                      tooltip: 'Sort birthdays',
                       initialValue: sortOption,
                       onSelected: controller.setSortOption,
-                      itemBuilder: (context) => CalculationSortOption.values
+                      itemBuilder: (context) => BirthdaySortOption.values
                           .map(
-                            (option) => PopupMenuItem<CalculationSortOption>(
+                            (option) => PopupMenuItem<BirthdaySortOption>(
                               value: option,
                               child: Row(
                                 children: [
@@ -306,18 +312,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             children: [
                               EmptyStateView(
                                 icon: controller.isEmpty
-                                    ? Icons.history_outlined
+                                    ? Icons.cake_outlined
                                     : Icons.search_off_outlined,
                                 message: controller.isEmpty
-                                    ? 'No saved calculations'
-                                    : 'No matching estimates found',
+                                    ? 'No saved birthdays'
+                                    : 'No matching birthdays found',
                               ),
                               const SizedBox(height: 16),
                               if (controller.isEmpty)
                                 OutlinedButton.icon(
-                                  onPressed: controller.loadSampleEstimates,
+                                  onPressed: () =>
+                                      controller.loadSampleBirthdays(now: now),
                                   icon: const Icon(Icons.dataset_outlined),
-                                  label: const Text('Load sample estimates'),
+                                  label: const Text('Load sample birthdays'),
                                 )
                               else if (hasActiveQueryOrFilter)
                                 OutlinedButton(
@@ -329,14 +336,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ),
                       )
                     : ListView.separated(
-                        key: const PageStorageKey<String>('history_list'),
+                        key: const PageStorageKey<String>('birthdays_list'),
                         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                         itemCount: items.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (context, index) {
                           final entry = items[index];
                           return Dismissible(
-                            key: ValueKey<String>('history_${entry.id}'),
+                            key: ValueKey<String>('bday_${entry.id}'),
                             direction: DismissDirection.endToStart,
                             background: Container(
                               alignment: Alignment.centerRight,
@@ -351,20 +358,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               ),
                             ),
                             onDismissed: (_) => _deleteWithUndo(entry),
-                            child: CalculationListTile(
-                              title: entry.label,
+                            child: BirthdayListTile(
+                              initials: entry.initials,
+                              name: entry.name,
                               subtitle:
-                                  '${entry.roofType.label} • ${AppFormatters.formatArea(entry.roofAreaSqMeters, widget.unitSystem)} • ${entry.rainfallPeriod.label}',
-                              trailingValue: AppFormatters.formatVolume(
-                                entry.harvestableLiters,
-                                widget.unitSystem,
-                              ),
-                              trailingCaption:
-                                  'Tank ${AppFormatters.formatVolume(entry.recommendedTankLiters.toDouble(), widget.unitSystem)}',
+                                  '${entry.category.label} • ${AppFormatters.formatShortDate(entry.nextBirthdayDate(now))}',
+                              countdownText: entry.countdownLabel(now),
+                              turningAgeText: 'Turning ${entry.turningAge(now)}',
                               isFavorite: entry.isFavorite,
                               onToggleFavorite: () =>
                                   controller.toggleFavorite(entry.id),
-                              onEdit: () => _editEstimate(entry),
+                              onEdit: () => _editBirthday(entry),
                               onDelete: () => _deleteWithUndo(entry),
                               onTap: () => _openDetailPage(entry),
                             ),

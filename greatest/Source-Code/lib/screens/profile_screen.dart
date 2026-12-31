@@ -1,34 +1,30 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/harvest_calculation.dart';
 import '../models/user_profile.dart';
-import '../providers/calculations_controller.dart';
+import '../providers/birthdays_controller.dart';
 import '../providers/checklist_controller.dart';
 import '../providers/profile_controller.dart';
 import '../providers/scheduled_events_controller.dart';
 import '../services/app_statistics_service.dart';
-import '../utils/formatters.dart';
 import '../utils/validators.dart';
 import '../widgets/kpi_stat_card.dart';
 import 'statistics_screen.dart';
 
-/// Offline local profile with editable personal details and app statistics.
+/// Offline local profile with editable personal details and Celebra statistics.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     super.key,
     required this.profileController,
-    required this.calculationsController,
+    required this.birthdaysController,
     this.eventsController,
     this.checklistController,
-    this.unitSystem = UnitSystem.metric,
     this.referenceDate,
   });
 
   final ProfileController profileController;
-  final CalculationsController calculationsController;
+  final BirthdaysController birthdaysController;
   final ScheduledEventsController? eventsController;
   final ChecklistController? checklistController;
-  final UnitSystem unitSystem;
   final DateTime? referenceDate;
 
   String _percent(double value) => '${(value * 100).round()}%';
@@ -57,7 +53,7 @@ class ProfileScreen extends StatelessWidget {
     final colors = theme.colorScheme;
     final listenables = <Listenable>[
       profileController,
-      calculationsController,
+      birthdaysController,
       ?eventsController,
       ?checklistController,
     ];
@@ -78,7 +74,7 @@ class ProfileScreen extends StatelessWidget {
         builder: (context, _) {
           final profile = profileController.profile;
           final stats = AppStatisticsService.compute(
-            calculationsController: calculationsController,
+            birthdaysController: birthdaysController,
             eventsController: eventsController,
             checklistController: checklistController,
             now: referenceDate,
@@ -112,13 +108,13 @@ class ProfileScreen extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      if (profile.householdName.isNotEmpty ||
+                      if (profile.familyGroup.isNotEmpty ||
                           profile.location.isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Text(
                           <String>[
-                            if (profile.householdName.isNotEmpty)
-                              profile.householdName,
+                            if (profile.familyGroup.isNotEmpty)
+                              profile.familyGroup,
                             if (profile.location.isNotEmpty) profile.location,
                           ].join(' • '),
                           textAlign: TextAlign.center,
@@ -149,7 +145,7 @@ class ProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               Text(
-                'Household defaults',
+                'Celebration preferences',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -160,29 +156,12 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     ListTile(
                       leading: Icon(
-                        Icons.groups_outlined,
+                        Icons.notifications_active_outlined,
                         color: colors.primary,
                       ),
-                      title: const Text('Household size'),
+                      title: const Text('Default reminder lead'),
                       trailing: Text(
-                        '${profile.householdSize} ${profile.householdSize == 1 ? 'person' : 'people'}',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: Icon(
-                        Icons.water_drop_outlined,
-                        color: colors.primary,
-                      ),
-                      title: const Text('Daily target per person'),
-                      trailing: Text(
-                        AppFormatters.formatVolume(
-                          profile.dailyTargetLiters,
-                          unitSystem,
-                        ),
+                        '${profile.defaultLeadDays} ${profile.defaultLeadDays == 1 ? 'day' : 'days'}',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -216,10 +195,9 @@ class ProfileScreen extends StatelessWidget {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => StatisticsScreen(
-                            calculationsController: calculationsController,
+                            birthdaysController: birthdaysController,
                             eventsController: eventsController,
                             checklistController: checklistController,
-                            unitSystem: unitSystem,
                             referenceDate: referenceDate,
                           ),
                         ),
@@ -235,22 +213,19 @@ class ProfileScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     child: KpiStatCard(
-                      icon: Icons.layers_outlined,
-                      label: 'Estimates',
-                      value: '${stats.totalEstimates}',
-                      subtitle: '${stats.favoriteEstimates} starred',
+                      icon: Icons.cake_outlined,
+                      label: 'Birthdays',
+                      value: '${stats.totalBirthdays}',
+                      subtitle: '${stats.favoriteBirthdays} starred',
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: KpiStatCard(
-                      icon: Icons.water_drop_outlined,
-                      label: 'Total yield',
-                      value: AppFormatters.formatVolume(
-                        stats.totalYieldLiters,
-                        unitSystem,
-                      ),
-                      subtitle: 'Saved potential',
+                      icon: Icons.calendar_month_outlined,
+                      label: 'Next 30 days',
+                      value: '${stats.upcomingWithin30Days}',
+                      subtitle: 'Upcoming',
                     ),
                   ),
                 ],
@@ -303,34 +278,28 @@ class _ProfileEditorSheet extends StatefulWidget {
 class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
-  late final TextEditingController _householdController;
+  late final TextEditingController _groupController;
   late final TextEditingController _locationController;
-  late final TextEditingController _sizeController;
-  late final TextEditingController _dailyTargetController;
+  late final TextEditingController _leadDaysController;
   late final TextEditingController _bioController;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.profile.displayName);
-    _householdController =
-        TextEditingController(text: widget.profile.householdName);
+    _groupController = TextEditingController(text: widget.profile.familyGroup);
     _locationController = TextEditingController(text: widget.profile.location);
-    _sizeController =
-        TextEditingController(text: '${widget.profile.householdSize}');
-    _dailyTargetController = TextEditingController(
-      text: widget.profile.dailyTargetLiters.toStringAsFixed(0),
-    );
+    _leadDaysController =
+        TextEditingController(text: '${widget.profile.defaultLeadDays}');
     _bioController = TextEditingController(text: widget.profile.bio);
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _householdController.dispose();
+    _groupController.dispose();
     _locationController.dispose();
-    _sizeController.dispose();
-    _dailyTargetController.dispose();
+    _leadDaysController.dispose();
     _bioController.dispose();
     super.dispose();
   }
@@ -341,10 +310,9 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
     }
     final updated = widget.profile.copyWith(
       displayName: _nameController.text.trim(),
-      householdName: _householdController.text.trim(),
+      familyGroup: _groupController.text.trim(),
       location: _locationController.text.trim(),
-      householdSize: int.parse(_sizeController.text.trim()),
-      dailyTargetLiters: double.parse(_dailyTargetController.text.trim()),
+      defaultLeadDays: int.parse(_leadDaysController.text.trim()),
       bio: _bioController.text.trim(),
     );
     await widget.onSave(updated);
@@ -383,18 +351,10 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
               ),
               const SizedBox(height: 12),
               TextFormField(
-                controller: _householdController,
+                controller: _groupController,
                 decoration: const InputDecoration(
-                  labelText: 'Household name (optional)',
-                  hintText: 'e.g. Green Villa',
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _locationController,
-                decoration: const InputDecoration(
-                  labelText: 'City / region (optional)',
-                  hintText: 'e.g. Coimbatore',
+                  labelText: 'Family / circle name (optional)',
+                  hintText: 'e.g. Patel Family',
                 ),
               ),
               const SizedBox(height: 12),
@@ -402,35 +362,27 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
                 children: [
                   Expanded(
                     child: TextFormField(
-                      controller: _sizeController,
-                      keyboardType: TextInputType.number,
+                      controller: _locationController,
                       decoration: const InputDecoration(
-                        labelText: 'Household size',
+                        labelText: 'City / region (optional)',
                       ),
-                      validator: (value) {
-                        final trimmed = value?.trim() ?? '';
-                        final parsed = int.tryParse(trimmed);
-                        if (parsed == null || parsed <= 0 || parsed > 100) {
-                          return 'Enter 1–100';
-                        }
-                        return null;
-                      },
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: TextFormField(
-                      controller: _dailyTargetController,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
+                      controller: _leadDaysController,
+                      keyboardType: TextInputType.number,
                       decoration: const InputDecoration(
-                        labelText: 'Daily target (L)',
+                        labelText: 'Lead days',
                       ),
-                      validator: (value) => AppValidators.positiveNumber(
-                        value,
-                        fieldName: 'daily target',
-                        maxValue: 5000,
-                      ),
+                      validator: (value) {
+                        final parsed = int.tryParse(value?.trim() ?? '');
+                        if (parsed == null || parsed <= 0 || parsed > 60) {
+                          return 'Enter 1–60';
+                        }
+                        return null;
+                      },
                     ),
                   ),
                 ],

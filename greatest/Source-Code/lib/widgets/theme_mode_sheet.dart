@@ -1,22 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/harvest_calculation.dart';
-
-/// Bottom sheet for selecting light, dark, or system theme and unit system.
+/// Bottom sheet for selecting light, dark, or system theme and replaying tour.
 class ThemeModeSheet extends StatelessWidget {
   const ThemeModeSheet({
     super.key,
     required this.selectedThemeMode,
-    required this.selectedUnitSystem,
     required this.onThemeModeChanged,
-    required this.onUnitSystemChanged,
     this.onReplayOnboarding,
   });
 
   final ThemeMode selectedThemeMode;
-  final UnitSystem selectedUnitSystem;
   final ValueChanged<ThemeMode> onThemeModeChanged;
-  final ValueChanged<UnitSystem> onUnitSystemChanged;
   final VoidCallback? onReplayOnboarding;
 
   static IconData iconForThemeMode(ThemeMode mode) {
@@ -50,7 +44,7 @@ class ThemeModeSheet extends StatelessWidget {
             Text('Appearance', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(
-              'Choose how RainWater Calculator looks on your device.',
+              'Choose how Celebra looks on your device.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
@@ -79,34 +73,8 @@ class ThemeModeSheet extends StatelessWidget {
               selected: selectedThemeMode == ThemeMode.dark,
               onTap: () => onThemeModeChanged(ThemeMode.dark),
             ),
-            const SizedBox(height: 12),
-            const Divider(),
-            const SizedBox(height: 10),
-            Text('Preferred units', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<UnitSystem>(
-                segments: const [
-                  ButtonSegment<UnitSystem>(
-                    value: UnitSystem.metric,
-                    label: Text('Metric (m², mm, L)'),
-                  ),
-                  ButtonSegment<UnitSystem>(
-                    value: UnitSystem.imperial,
-                    label: Text('Imperial (ft², in, gal)'),
-                  ),
-                ],
-                selected: <UnitSystem>{selectedUnitSystem},
-                onSelectionChanged: (selection) {
-                  if (selection.isNotEmpty) {
-                    onUnitSystemChanged(selection.first);
-                  }
-                },
-              ),
-            ),
             if (onReplayOnboarding != null) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               const Divider(),
               const SizedBox(height: 4),
               ListTile(

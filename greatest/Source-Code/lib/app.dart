@@ -1,27 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'providers/activity_log_controller.dart';
-import 'providers/calculations_controller.dart';
+import 'providers/birthdays_controller.dart';
 import 'providers/checklist_controller.dart';
 import 'providers/profile_controller.dart';
 import 'providers/scheduled_events_controller.dart';
 import 'providers/settings_controller.dart';
 import 'routes/app_tabs.dart';
-import 'screens/calculator_screen.dart';
+import 'screens/birthday_directory_screen.dart';
+import 'screens/birthday_form_screen.dart';
 import 'screens/dashboard_screen.dart';
-import 'screens/guide_screen.dart';
-import 'screens/history_screen.dart';
+import 'screens/events_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/theme_mode_sheet.dart';
 
-class RainWaterApp extends StatefulWidget {
-  const RainWaterApp({
+/// Root Material 3 application shell for Celebra.
+class CelebraApp extends StatefulWidget {
+  const CelebraApp({
     super.key,
     this.settingsController,
-    this.calculationsController,
+    this.birthdaysController,
     this.checklistController,
     this.eventsController,
     this.activityLogController,
@@ -32,7 +33,7 @@ class RainWaterApp extends StatefulWidget {
   });
 
   final SettingsController? settingsController;
-  final CalculationsController? calculationsController;
+  final BirthdaysController? birthdaysController;
   final ChecklistController? checklistController;
   final ScheduledEventsController? eventsController;
   final ActivityLogController? activityLogController;
@@ -42,14 +43,14 @@ class RainWaterApp extends StatefulWidget {
   final Duration splashDuration;
 
   @override
-  State<RainWaterApp> createState() => _RainWaterAppState();
+  State<CelebraApp> createState() => _CelebraAppState();
 }
 
-class _RainWaterAppState extends State<RainWaterApp> {
+class _CelebraAppState extends State<CelebraApp> {
   late final SettingsController _settingsController;
   late final bool _ownsSettingsController;
-  late final CalculationsController _calculationsController;
-  late final bool _ownsCalculationsController;
+  late final BirthdaysController _birthdaysController;
+  late final bool _ownsBirthdaysController;
   late final ChecklistController _checklistController;
   late final bool _ownsChecklistController;
   late final ScheduledEventsController _eventsController;
@@ -68,21 +69,21 @@ class _RainWaterAppState extends State<RainWaterApp> {
     _ownsActivityLogController = widget.activityLogController == null;
     _activityLogController =
         widget.activityLogController ?? ActivityLogController();
-    _ownsProfileController = widget.profileController == null;
-    _profileController = widget.profileController ??
-        ProfileController(activityLog: _activityLogController);
     _ownsSettingsController = widget.settingsController == null;
     _settingsController = widget.settingsController ??
         SettingsController(activityLog: _activityLogController);
-    _ownsCalculationsController = widget.calculationsController == null;
-    _calculationsController = widget.calculationsController ??
-        CalculationsController(activityLog: _activityLogController);
+    _ownsBirthdaysController = widget.birthdaysController == null;
+    _birthdaysController = widget.birthdaysController ??
+        BirthdaysController(activityLog: _activityLogController);
     _ownsChecklistController = widget.checklistController == null;
     _checklistController = widget.checklistController ??
         ChecklistController(activityLog: _activityLogController);
     _ownsEventsController = widget.eventsController == null;
     _eventsController = widget.eventsController ??
         ScheduledEventsController(activityLog: _activityLogController);
+    _ownsProfileController = widget.profileController == null;
+    _profileController = widget.profileController ??
+        ProfileController(activityLog: _activityLogController);
     _showSplash = widget.enableSplash;
     _showOnboarding =
         widget.enableOnboarding && !_settingsController.hasCompletedOnboarding;
@@ -93,8 +94,8 @@ class _RainWaterAppState extends State<RainWaterApp> {
     if (_ownsSettingsController) {
       _settingsController.dispose();
     }
-    if (_ownsCalculationsController) {
-      _calculationsController.dispose();
+    if (_ownsBirthdaysController) {
+      _birthdaysController.dispose();
     }
     if (_ownsChecklistController) {
       _checklistController.dispose();
@@ -144,9 +145,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
           builder: (context, _) {
             return ThemeModeSheet(
               selectedThemeMode: _settingsController.themeMode,
-              selectedUnitSystem: _settingsController.unitSystem,
               onThemeModeChanged: _settingsController.updateThemeMode,
-              onUnitSystemChanged: _settingsController.updateUnitSystem,
               onReplayOnboarding: _replayOnboarding,
             );
           },
@@ -161,10 +160,9 @@ class _RainWaterAppState extends State<RainWaterApp> {
       listenable: _settingsController,
       builder: (context, _) {
         final themeMode = _settingsController.themeMode;
-        final unitSystem = _settingsController.unitSystem;
 
         return MaterialApp(
-          title: 'RainWater Calculator',
+          title: 'Celebra',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
@@ -190,38 +188,34 @@ class _RainWaterAppState extends State<RainWaterApp> {
 
                           final destinations = <Widget>[
                             DashboardScreen(
-                              calculationsController: _calculationsController,
+                              birthdaysController: _birthdaysController,
                               eventsController: _eventsController,
                               checklistController: _checklistController,
-                              unitSystem: unitSystem,
                               themeMode: themeMode,
                               onOpenThemeSettings: openSettings,
-                              onCalculate: () => setState(
-                                () => _selectedIndex = AppTabs.calculate,
-                              ),
+                              onAddBirthday: () =>
+                                  setState(() => _selectedIndex = AppTabs.add),
                             ),
-                            CalculatorScreen(
-                              calculationsController: _calculationsController,
-                              unitSystem: unitSystem,
-                              onUnitSystemChanged:
-                                  _settingsController.updateUnitSystem,
+                            BirthdayFormScreen(
+                              birthdaysController: _birthdaysController,
                               themeMode: themeMode,
                               onOpenThemeSettings: openSettings,
                             ),
-                            HistoryScreen(
-                              calculationsController: _calculationsController,
-                              unitSystem: unitSystem,
+                            BirthdayDirectoryScreen(
+                              birthdaysController: _birthdaysController,
+                              eventsController: _eventsController,
                               themeMode: themeMode,
                               onOpenThemeSettings: openSettings,
                             ),
-                            GuideScreen(
-                              checklistController: _checklistController,
+                            EventsScreen(
+                              eventsController: _eventsController,
+                              birthdaysController: _birthdaysController,
                               themeMode: themeMode,
                               onOpenThemeSettings: openSettings,
                             ),
                             SettingsScreen(
                               settingsController: _settingsController,
-                              calculationsController: _calculationsController,
+                              birthdaysController: _birthdaysController,
                               profileController: _profileController,
                               eventsController: _eventsController,
                               checklistController: _checklistController,

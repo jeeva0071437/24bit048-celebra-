@@ -8,7 +8,7 @@ import '../models/scheduled_event.dart';
 import '../services/local_storage_service.dart';
 import 'activity_log_controller.dart';
 
-/// Filter pills for dated tasks and seasonal events.
+/// Filter pills for dated celebration tasks and events.
 enum EventFilter {
   all('All'),
   upcoming('Upcoming'),
@@ -32,7 +32,7 @@ class _UndoAction {
   final String description;
 }
 
-/// State controller for dated rainwater tasks, statuses, alerts, and undo.
+/// State controller for dated celebration tasks, statuses, alerts, and undo.
 class ScheduledEventsController extends ChangeNotifier {
   ScheduledEventsController({this._storage, this._activityLog});
 
@@ -96,22 +96,9 @@ class ScheduledEventsController extends ChangeNotifier {
     return List<ScheduledEvent>.unmodifiable(filtered);
   }
 
-  List<ScheduledEvent> alertEvents({DateTime? now, int withinDays = 7}) {
-    final reference = now ?? DateTime.now();
-    final alerts = _events
-        .where(
-          (event) =>
-              event.isOverdue(reference) ||
-              event.isDueSoon(reference, withinDays: withinDays),
-        )
-        .toList();
-    alerts.sort((a, b) => a.dueDate.compareTo(b.dueDate));
-    return List<ScheduledEvent>.unmodifiable(alerts);
-  }
-
-  List<ScheduledEvent> eventsForCalculation(String calculationId) {
+  List<ScheduledEvent> eventsForBirthday(String birthdayId) {
     final matched = _events
-        .where((event) => event.linkedCalculationId == calculationId)
+        .where((event) => event.linkedBirthdayId == birthdayId)
         .toList();
     matched.sort((a, b) {
       if (a.isDone != b.isDone) {
@@ -359,60 +346,60 @@ class ScheduledEventsController extends ChangeNotifier {
 
     final samples = <ScheduledEvent>[
       ScheduledEvent(
-        id: 'evt_gutter_overdue',
-        title: 'Clear north roof gutter',
-        category: EventCategory.cleaning,
+        id: 'evt_cake_order',
+        title: "Order Asha's mango cheesecake",
+        category: EventCategory.decor,
         kind: EventKind.task,
         priority: EventPriority.high,
-        linkedCalculationId: 'sample_main_roof',
-        dueDate: today.subtract(const Duration(days: 3)),
+        linkedBirthdayId: 'bday_asha',
+        dueDate: today.subtract(const Duration(days: 1)),
         status: EventStatus.todo,
         helpers: const <EventHelper>[
           EventHelper(
-            id: 'hlp_asha',
-            name: 'Asha',
-            role: HelperRole.coordinator,
+            id: 'hlp_ravi',
+            name: 'Ravi',
+            role: HelperRole.catering,
             rsvp: RsvpStatus.confirmed,
           ),
           EventHelper(
-            id: 'hlp_ravi',
-            name: 'Ravi',
-            role: HelperRole.roof,
+            id: 'hlp_meera',
+            name: 'Meera',
+            role: HelperRole.decor,
             rsvp: RsvpStatus.pending,
           ),
         ],
-        notes: 'Check downspout elbow for trapped leaves.',
+        notes: 'Confirm eggless base and candle pack.',
       ),
       ScheduledEvent(
-        id: 'evt_diverter_soon',
-        title: 'Flush first-flush valve',
-        category: EventCategory.filter,
+        id: 'evt_invites',
+        title: 'Send board game night invites',
+        category: EventCategory.invites,
         kind: EventKind.task,
         priority: EventPriority.medium,
-        linkedCalculationId: 'sample_main_roof',
-        dueDate: today.add(const Duration(days: 5)),
+        linkedBirthdayId: 'bday_ravi',
+        dueDate: today.add(const Duration(days: 4)),
         status: EventStatus.inProgress,
-        notes: 'Verify slow-drain cap clears properly.',
+        notes: 'Share Saturday 7 PM timing.',
       ),
       ScheduledEvent(
-        id: 'evt_monsoon_prep',
-        title: 'Pre-monsoon seal inspection',
-        category: EventCategory.seasonal,
+        id: 'evt_milestone_vip',
+        title: "Book botanical garden dinner for Meera",
+        category: EventCategory.party,
         kind: EventKind.milestone,
         priority: EventPriority.high,
-        linkedCalculationId: 'sample_garage',
-        dueDate: today.add(const Duration(days: 22)),
+        linkedBirthdayId: 'bday_meera',
+        dueDate: today.add(const Duration(days: 18)),
         status: EventStatus.todo,
-        notes: 'Inspect tank lid gasket and mosquito mesh.',
+        notes: 'Reserve quiet terrace table for 6.',
       ),
       ScheduledEvent(
-        id: 'evt_tank_done',
-        title: 'Measure baseline tank level',
-        category: EventCategory.inspection,
+        id: 'evt_card_done',
+        title: 'Buy gift wrap & birthday cards',
+        category: EventCategory.gifts,
         kind: EventKind.task,
         priority: EventPriority.low,
-        dueDate: today.subtract(const Duration(days: 1)),
-        notes: 'Baseline recorded prior to seasonal rains.',
+        dueDate: today.subtract(const Duration(days: 2)),
+        notes: 'Stored in hallway closet.',
         status: EventStatus.completed,
       ),
     ];
