@@ -65,6 +65,40 @@ class EventsScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _undoLast(BuildContext context) async {
+    final undone = await eventsController.undoLastChange();
+    if (!undone || !context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Reverted last change')),
+      );
+  }
+
+  Future<void> _changeStatusWithUndo(
+    BuildContext context,
+    ScheduledEvent event,
+    EventStatus nextStatus,
+  ) async {
+    final previous = await eventsController.updateStatus(event.id, nextStatus);
+    if (previous == null || !context.mounted) {
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('"${event.title}" → ${nextStatus.label}'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => eventsController.restore(previous),
+        ),
+      ),
+    );
+  }
+
   Future<void> _deleteWithUndo(
     BuildContext context,
     ScheduledEvent event,
@@ -130,6 +164,19 @@ class EventsScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Tasks & events'),
         actions: [
+          ListenableBuilder(
+            listenable: eventsController,
+            builder: (context, _) {
+              if (!eventsController.canUndo) {
+                return const SizedBox.shrink();
+              }
+              return IconButton(
+                tooltip: 'Undo last change',
+                onPressed: () => _undoLast(context),
+                icon: const Icon(Icons.undo),
+              );
+            },
+          ),
           if (eventsController.isEmpty)
             IconButton(
               tooltip: 'Load sample schedule',
@@ -148,11 +195,17 @@ class EventsScreen extends StatelessWidget {
         builder: (context, _) {
           final items = eventsController.filteredEvents(now: now);
           final filter = eventsController.filter;
+          final overdueTotal = eventsController.overdueCount(now: now);
+          final dueSoonTotal = eventsController.dueSoonCount(now: now);
+          final alertTotal = overdueTotal + dueSoonTotal;
+          final totalEvents = eventsController.events.length;
+          final progress = eventsController.completionProgress;
+          final progressPercent = (progress * 100).round();
 
           return Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
                 child: Row(
                   children: [
                     Expanded(
@@ -167,7 +220,7 @@ class EventsScreen extends StatelessWidget {
                     Expanded(
                       child: _SummaryPill(
                         label: 'Overdue',
-                        value: '${eventsController.overdueCount(now: now)}',
+                        value: '$overdueTotal',
                         color: colors.errorContainer,
                         onColor: colors.onErrorContainer,
                       ),
@@ -184,6 +237,100 @@ class EventsScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              if (totalEvents > 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Progress: ${eventsController.completedCount} / $totalEvents ($progressPercent%)',
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                '${eventsController.statusCount(EventStatus.inProgress)} active',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: progress,
+                              minHeight: 6,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              if (alertTotal > 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Material(
+                    color: overdueTotal > 0
+                        ? colors.errorContainer
+                        : colors.tertiaryContainer,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => eventsController.setFilter(
+                        overdueTotal > 0
+                            ? EventFilter.overdue
+                            : EventFilter.dueSoon,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.notifications_active_outlined,
+                              size: 18,
+                              color: overdueTotal > 0
+                                  ? colors.onErrorContainer
+                                  : colors.onTertiaryContainer,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '$alertTotal due-date ${alertTotal == 1 ? 'alert' : 'alerts'}: $overdueTotal overdue, $dueSoonTotal due soon',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: overdueTotal > 0
+                                      ? colors.onErrorContainer
+                                      : colors.onTertiaryContainer,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right,
+                              size: 18,
+                              color: overdueTotal > 0
+                                  ? colors.onErrorContainer
+                                  : colors.onTertiaryContainer,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               SizedBox(
                 height: 44,
                 child: ListView(
@@ -277,8 +424,13 @@ class EventsScreen extends StatelessWidget {
                                     contentPadding: EdgeInsets.zero,
                                     leading: Checkbox(
                                       value: event.isDone,
-                                      onChanged: (_) => eventsController
-                                          .toggleDone(event.id),
+                                      onChanged: (_) => _changeStatusWithUndo(
+                                        context,
+                                        event,
+                                        event.isDone
+                                            ? EventStatus.todo
+                                            : EventStatus.completed,
+                                      ),
                                     ),
                                     title: Row(
                                       children: [
@@ -402,6 +554,43 @@ class EventsScreen extends StatelessWidget {
                                       spacing: 8,
                                       runSpacing: 6,
                                       children: [
+                                        PopupMenuButton<EventStatus>(
+                                          tooltip: 'Change status for ${event.title}',
+                                          initialValue: event.status,
+                                          onSelected: (status) =>
+                                              _changeStatusWithUndo(
+                                            context,
+                                            event,
+                                            status,
+                                          ),
+                                          itemBuilder: (_) => EventStatus.values
+                                              .map(
+                                                (status) =>
+                                                    PopupMenuItem<EventStatus>(
+                                                  value: status,
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(
+                                                        status.icon,
+                                                        size: 18,
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      Text(status.label),
+                                                    ],
+                                                  ),
+                                                ),
+                                              )
+                                              .toList(),
+                                          child: Chip(
+                                            avatar: Icon(
+                                              event.status.icon,
+                                              size: 15,
+                                            ),
+                                            label: Text(event.status.label),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                          ),
+                                        ),
                                         Container(
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 8,

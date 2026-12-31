@@ -1,5 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Workflow status for a dated task or milestone.
+enum EventStatus {
+  todo('To do', Icons.radio_button_unchecked),
+  inProgress('In progress', Icons.timelapse_outlined),
+  blocked('Blocked', Icons.block_outlined),
+  completed('Completed', Icons.check_circle_outline);
+
+  const EventStatus(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
 /// Whether a scheduled entry is an actionable task or a target milestone.
 enum EventKind {
   task('Task', Icons.task_alt_outlined),
@@ -128,8 +141,9 @@ class ScheduledEvent {
     this.linkedCalculationId,
     this.helpers = const <EventHelper>[],
     this.notes = '',
-    this.isDone = false,
-  });
+    bool isDone = false,
+    EventStatus? status,
+  }) : status = status ?? (isDone ? EventStatus.completed : EventStatus.todo);
 
   final String id;
   final String title;
@@ -140,7 +154,9 @@ class ScheduledEvent {
   final String? linkedCalculationId;
   final List<EventHelper> helpers;
   final String notes;
-  final bool isDone;
+  final EventStatus status;
+
+  bool get isDone => status == EventStatus.completed;
 
   int get confirmedHelperCount =>
       helpers.where((h) => h.rsvp == RsvpStatus.confirmed).length;
@@ -158,6 +174,31 @@ class ScheduledEvent {
   }
 
   bool isOverdue(DateTime now) => !isDone && daysUntil(now) < 0;
+
+  bool isDueSoon(DateTime now, {int withinDays = 7}) {
+    if (isDone) {
+      return false;
+    }
+    final days = daysUntil(now);
+    return days >= 0 && days <= withinDays;
+  }
+
+  String? dueAlertLabel(DateTime now, {int withinDays = 7}) {
+    if (isDone) {
+      return null;
+    }
+    final days = daysUntil(now);
+    if (days < 0) {
+      return 'Overdue';
+    }
+    if (days == 0) {
+      return 'Due today';
+    }
+    if (days <= withinDays) {
+      return 'Due soon';
+    }
+    return null;
+  }
 
   String countdownLabel(DateTime now) {
     if (isDone) {
@@ -188,7 +229,13 @@ class ScheduledEvent {
     List<EventHelper>? helpers,
     String? notes,
     bool? isDone,
+    EventStatus? status,
   }) {
+    final resolvedStatus = status ??
+        (isDone == null
+            ? this.status
+            : (isDone ? EventStatus.completed : EventStatus.todo));
+
     return ScheduledEvent(
       id: id ?? this.id,
       title: title ?? this.title,
@@ -201,7 +248,7 @@ class ScheduledEvent {
           : (linkedCalculationId ?? this.linkedCalculationId),
       helpers: helpers ?? this.helpers,
       notes: notes ?? this.notes,
-      isDone: isDone ?? this.isDone,
+      status: resolvedStatus,
     );
   }
 
@@ -217,6 +264,7 @@ class ScheduledEvent {
       'linkedCalculationId': linkedCalculationId,
       'helpers': helpers.map((h) => h.toJson()).toList(),
       'notes': notes,
+      'status': status.name,
       'isDone': isDone,
     };
   }
@@ -227,6 +275,16 @@ class ScheduledEvent {
     final rawPriority = json['priority'];
     final rawLinked = json['linkedCalculationId'];
     final rawHelpers = json['helpers'];
+    final rawStatus = json['status'];
+    final legacyDone = json['isDone'] == true;
+
+    final parsedStatus = rawStatus is String
+        ? EventStatus.values.firstWhere(
+            (item) => item.name == rawStatus,
+            orElse: () =>
+                legacyDone ? EventStatus.completed : EventStatus.todo,
+          )
+        : (legacyDone ? EventStatus.completed : EventStatus.todo);
 
     return ScheduledEvent(
       id: (json['id'] as String?) ?? '',
@@ -254,7 +312,7 @@ class ScheduledEvent {
               .toList()
           : const <EventHelper>[],
       notes: (json['notes'] as String?) ?? '',
-      isDone: json['isDone'] == true,
+      status: parsedStatus,
     );
   }
 }

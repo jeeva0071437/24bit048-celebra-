@@ -12,6 +12,8 @@ import 'activity_log_controller.dart';
 enum EventFilter {
   all('All'),
   upcoming('Upcoming'),
+  dueSoon('Due soon'),
+  inProgress('In progress'),
   overdue('Overdue'),
   completed('Completed');
 
@@ -20,7 +22,17 @@ enum EventFilter {
   final String label;
 }
 
-/// State controller for dated rainwater tasks and seasonal events.
+class _UndoAction {
+  const _UndoAction({
+    required this.previousEvents,
+    required this.description,
+  });
+
+  final List<ScheduledEvent> previousEvents;
+  final String description;
+}
+
+/// State controller for dated rainwater tasks, statuses, alerts, and undo.
 class ScheduledEventsController extends ChangeNotifier {
   ScheduledEventsController({this._storage, this._activityLog});
 
@@ -28,12 +40,27 @@ class ScheduledEventsController extends ChangeNotifier {
   final ActivityLogController? _activityLog;
   final List<ScheduledEvent> _events = <ScheduledEvent>[];
   EventFilter _filter = EventFilter.all;
+  _UndoAction? _lastUndo;
 
   List<ScheduledEvent> get events => List<ScheduledEvent>.unmodifiable(_events);
 
   EventFilter get filter => _filter;
 
   bool get isEmpty => _events.isEmpty;
+
+  bool get canUndo => _lastUndo != null;
+
+  String? get lastUndoDescription => _lastUndo?.description;
+
+  double get completionProgress {
+    if (_events.isEmpty) {
+      return 0;
+    }
+    return completedCount / _events.length;
+  }
+
+  int statusCount(EventStatus status) =>
+      _events.where((event) => event.status == status).length;
 
   void setFilter(EventFilter filter) {
     if (_filter == filter) {
@@ -49,6 +76,8 @@ class ScheduledEventsController extends ChangeNotifier {
       return switch (_filter) {
         EventFilter.all => true,
         EventFilter.upcoming => !event.isDone && event.daysUntil(reference) >= 0,
+        EventFilter.dueSoon => event.isDueSoon(reference),
+        EventFilter.inProgress => event.status == EventStatus.inProgress,
         EventFilter.overdue => event.isOverdue(reference),
         EventFilter.completed => event.isDone,
       };
@@ -65,6 +94,19 @@ class ScheduledEventsController extends ChangeNotifier {
       return b.priority.weight.compareTo(a.priority.weight);
     });
     return List<ScheduledEvent>.unmodifiable(filtered);
+  }
+
+  List<ScheduledEvent> alertEvents({DateTime? now, int withinDays = 7}) {
+    final reference = now ?? DateTime.now();
+    final alerts = _events
+        .where(
+          (event) =>
+              event.isOverdue(reference) ||
+              event.isDueSoon(reference, withinDays: withinDays),
+        )
+        .toList();
+    alerts.sort((a, b) => a.dueDate.compareTo(b.dueDate));
+    return List<ScheduledEvent>.unmodifiable(alerts);
   }
 
   List<ScheduledEvent> eventsForCalculation(String calculationId) {
@@ -91,12 +133,45 @@ class ScheduledEventsController extends ChangeNotifier {
         .length;
   }
 
+  int dueSoonCount({DateTime? now, int withinDays = 7}) {
+    final reference = now ?? DateTime.now();
+    return _events
+        .where((event) => event.isDueSoon(reference, withinDays: withinDays))
+        .length;
+  }
+
   int overdueCount({DateTime? now}) {
     final reference = now ?? DateTime.now();
     return _events.where((event) => event.isOverdue(reference)).length;
   }
 
   int get completedCount => _events.where((event) => event.isDone).length;
+
+  void _captureUndo(String description) {
+    _lastUndo = _UndoAction(
+      previousEvents: List<ScheduledEvent>.from(_events),
+      description: description,
+    );
+  }
+
+  Future<bool> undoLastChange() async {
+    final undo = _lastUndo;
+    if (undo == null) {
+      return false;
+    }
+    _lastUndo = null;
+    _events
+      ..clear()
+      ..addAll(undo.previousEvents);
+    notifyListeners();
+    await _persist();
+    await _activityLog?.record(
+      category: ActivityCategory.event,
+      title: 'Undid change',
+      details: undo.description,
+    );
+    return true;
+  }
 
   Future<void> load() async {
     final raw = _storage?.readString(AppConstants.eventsStorageKey);
@@ -122,6 +197,7 @@ class ScheduledEventsController extends ChangeNotifier {
   }
 
   Future<void> add(ScheduledEvent event) async {
+    _captureUndo('Added "${event.title}"');
     _events.add(event);
     notifyListeners();
     await _persist();
@@ -137,6 +213,7 @@ class ScheduledEventsController extends ChangeNotifier {
     if (index == -1) {
       return;
     }
+    _captureUndo('Updated "${updated.title}"');
     _events[index] = updated;
     notifyListeners();
     await _persist();
@@ -147,20 +224,36 @@ class ScheduledEventsController extends ChangeNotifier {
     );
   }
 
-  Future<void> toggleDone(String id) async {
+  Future<ScheduledEvent?> updateStatus(String id, EventStatus status) async {
     final index = _events.indexWhere((event) => event.id == id);
     if (index == -1) {
-      return;
+      return null;
     }
     final existing = _events[index];
-    _events[index] = existing.copyWith(isDone: !existing.isDone);
+    if (existing.status == status) {
+      return null;
+    }
+    _captureUndo('Changed status of "${existing.title}"');
+    _events[index] = existing.copyWith(status: status);
     notifyListeners();
     await _persist();
     await _activityLog?.record(
       category: ActivityCategory.event,
-      title: existing.isDone ? 'Reopened event' : 'Completed event',
+      title: 'Status: ${status.label}',
       details: existing.title,
     );
+    return existing;
+  }
+
+  Future<ScheduledEvent?> toggleDone(String id) async {
+    final index = _events.indexWhere((event) => event.id == id);
+    if (index == -1) {
+      return null;
+    }
+    final existing = _events[index];
+    final nextStatus =
+        existing.isDone ? EventStatus.todo : EventStatus.completed;
+    return updateStatus(id, nextStatus);
   }
 
   Future<void> addHelper(
@@ -228,6 +321,7 @@ class ScheduledEventsController extends ChangeNotifier {
     if (index == -1) {
       return null;
     }
+    _captureUndo('Removed "${_events[index].title}"');
     final removed = _events.removeAt(index);
     notifyListeners();
     await _persist();
@@ -240,10 +334,12 @@ class ScheduledEventsController extends ChangeNotifier {
   }
 
   Future<void> restore(ScheduledEvent event) async {
-    if (_events.any((existing) => existing.id == event.id)) {
-      return;
+    final existingIndex = _events.indexWhere((item) => item.id == event.id);
+    if (existingIndex != -1) {
+      _events[existingIndex] = event;
+    } else {
+      _events.add(event);
     }
-    _events.add(event);
     notifyListeners();
     await _persist();
   }
@@ -261,6 +357,7 @@ class ScheduledEventsController extends ChangeNotifier {
         priority: EventPriority.high,
         linkedCalculationId: 'sample_main_roof',
         dueDate: today.subtract(const Duration(days: 3)),
+        status: EventStatus.todo,
         helpers: const <EventHelper>[
           EventHelper(
             id: 'hlp_asha',
@@ -285,6 +382,7 @@ class ScheduledEventsController extends ChangeNotifier {
         priority: EventPriority.medium,
         linkedCalculationId: 'sample_main_roof',
         dueDate: today.add(const Duration(days: 5)),
+        status: EventStatus.inProgress,
         notes: 'Verify slow-drain cap clears properly.',
       ),
       ScheduledEvent(
@@ -295,6 +393,7 @@ class ScheduledEventsController extends ChangeNotifier {
         priority: EventPriority.high,
         linkedCalculationId: 'sample_garage',
         dueDate: today.add(const Duration(days: 22)),
+        status: EventStatus.todo,
         notes: 'Inspect tank lid gasket and mosquito mesh.',
       ),
       ScheduledEvent(
@@ -305,7 +404,7 @@ class ScheduledEventsController extends ChangeNotifier {
         priority: EventPriority.low,
         dueDate: today.subtract(const Duration(days: 1)),
         notes: 'Baseline recorded prior to seasonal rains.',
-        isDone: true,
+        status: EventStatus.completed,
       ),
     ];
 
