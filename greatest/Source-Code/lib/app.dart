@@ -164,6 +164,10 @@ class _RainWaterAppState extends State<RainWaterApp> {
                               ),
                             ),
                             CalculatorScreen(
+                              calculationsController: _calculationsController,
+                              unitSystem: unitSystem,
+                              onUnitSystemChanged:
+                                  _settingsController.updateUnitSystem,
                               themeMode: themeMode,
                               onOpenThemeSettings: openSettings,
                             ),
