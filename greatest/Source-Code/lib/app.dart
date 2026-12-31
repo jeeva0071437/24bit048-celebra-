@@ -8,6 +8,7 @@ import 'screens/dashboard_screen.dart';
 import 'screens/guide_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/settings_screen.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/theme_mode_sheet.dart';
@@ -164,6 +165,11 @@ class _RainWaterAppState extends State<RainWaterApp> {
                               themeMode: themeMode,
                               onOpenThemeSettings: openSettings,
                             ),
+                            SettingsScreen(
+                              settingsController: _settingsController,
+                              calculationsController: _calculationsController,
+                              onReplayOnboarding: _replayOnboarding,
+                            ),
                           ];
 
                           return Scaffold(
@@ -175,28 +181,7 @@ class _RainWaterAppState extends State<RainWaterApp> {
                               selectedIndex: _selectedIndex,
                               onDestinationSelected: (index) =>
                                   setState(() => _selectedIndex = index),
-                              destinations: const [
-                                NavigationDestination(
-                                  icon: Icon(Icons.home_outlined),
-                                  selectedIcon: Icon(Icons.home),
-                                  label: 'Home',
-                                ),
-                                NavigationDestination(
-                                  icon: Icon(Icons.calculate_outlined),
-                                  selectedIcon: Icon(Icons.calculate),
-                                  label: 'Calculate',
-                                ),
-                                NavigationDestination(
-                                  icon: Icon(Icons.history_outlined),
-                                  selectedIcon: Icon(Icons.history),
-                                  label: 'History',
-                                ),
-                                NavigationDestination(
-                                  icon: Icon(Icons.menu_book_outlined),
-                                  selectedIcon: Icon(Icons.menu_book),
-                                  label: 'Guide',
-                                ),
-                              ],
+                              destinations: AppTabs.destinations,
                             ),
                           );
                         },

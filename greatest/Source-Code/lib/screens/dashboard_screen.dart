@@ -101,6 +101,7 @@ class DashboardScreen extends StatelessWidget {
           final avgYield = calculationsController.averageYieldLiters;
 
           return ListView(
+            key: const PageStorageKey<String>('dashboard_list'),
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
             children: [
               Row(
