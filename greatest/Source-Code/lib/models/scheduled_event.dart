@@ -1,5 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Whether a scheduled entry is an actionable task or a target milestone.
+enum EventKind {
+  task('Task', Icons.task_alt_outlined),
+  milestone('Milestone', Icons.flag_outlined);
+
+  const EventKind(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
+/// Priority level for a dated task or milestone.
+enum EventPriority {
+  low('Low', 0),
+  medium('Medium', 1),
+  high('High', 2);
+
+  const EventPriority(this.label, this.weight);
+
+  final String label;
+  final int weight;
+}
+
 /// Category for a dated rainwater task or seasonal event.
 enum EventCategory {
   inspection('Inspection', Icons.search_outlined),
@@ -13,13 +36,16 @@ enum EventCategory {
   final IconData icon;
 }
 
-/// Immutable dated task or seasonal event stored locally on-device.
+/// Immutable dated task or milestone stored locally on-device.
 class ScheduledEvent {
   const ScheduledEvent({
     required this.id,
     required this.title,
     required this.category,
     required this.dueDate,
+    this.kind = EventKind.task,
+    this.priority = EventPriority.medium,
+    this.linkedCalculationId,
     this.notes = '',
     this.isDone = false,
   });
@@ -28,6 +54,9 @@ class ScheduledEvent {
   final String title;
   final EventCategory category;
   final DateTime dueDate;
+  final EventKind kind;
+  final EventPriority priority;
+  final String? linkedCalculationId;
   final String notes;
   final bool isDone;
 
@@ -61,6 +90,10 @@ class ScheduledEvent {
     String? title,
     EventCategory? category,
     DateTime? dueDate,
+    EventKind? kind,
+    EventPriority? priority,
+    String? linkedCalculationId,
+    bool clearLinkedCalculation = false,
     String? notes,
     bool? isDone,
   }) {
@@ -69,6 +102,11 @@ class ScheduledEvent {
       title: title ?? this.title,
       category: category ?? this.category,
       dueDate: dueDate ?? this.dueDate,
+      kind: kind ?? this.kind,
+      priority: priority ?? this.priority,
+      linkedCalculationId: clearLinkedCalculation
+          ? null
+          : (linkedCalculationId ?? this.linkedCalculationId),
       notes: notes ?? this.notes,
       isDone: isDone ?? this.isDone,
     );
@@ -81,6 +119,9 @@ class ScheduledEvent {
       'category': category.name,
       'dueDate': DateTime(dueDate.year, dueDate.month, dueDate.day)
           .toIso8601String(),
+      'kind': kind.name,
+      'priority': priority.name,
+      'linkedCalculationId': linkedCalculationId,
       'notes': notes,
       'isDone': isDone,
     };
@@ -88,6 +129,10 @@ class ScheduledEvent {
 
   factory ScheduledEvent.fromJson(Map<String, dynamic> json) {
     final rawCategory = json['category'];
+    final rawKind = json['kind'];
+    final rawPriority = json['priority'];
+    final rawLinked = json['linkedCalculationId'];
+
     return ScheduledEvent(
       id: (json['id'] as String?) ?? '',
       title: (json['title'] as String?) ?? 'Scheduled task',
@@ -97,6 +142,16 @@ class ScheduledEvent {
       ),
       dueDate: DateTime.tryParse((json['dueDate'] as String?) ?? '') ??
           DateTime.now(),
+      kind: EventKind.values.firstWhere(
+        (item) => item.name == rawKind,
+        orElse: () => EventKind.task,
+      ),
+      priority: EventPriority.values.firstWhere(
+        (item) => item.name == rawPriority,
+        orElse: () => EventPriority.medium,
+      ),
+      linkedCalculationId:
+          rawLinked is String && rawLinked.isNotEmpty ? rawLinked : null,
       notes: (json['notes'] as String?) ?? '',
       isDone: json['isDone'] == true,
     );

@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/harvest_calculation.dart';
 import '../providers/calculations_controller.dart';
+import '../providers/scheduled_events_controller.dart';
 import '../utils/formatters.dart';
 import '../widgets/kpi_stat_card.dart';
 import 'calculator_screen.dart';
+import 'events_screen.dart';
 
 class _MilestoneSpec {
   const _MilestoneSpec({
@@ -36,12 +38,14 @@ class EstimateDetailScreen extends StatefulWidget {
     super.key,
     required this.calculationId,
     required this.calculationsController,
+    this.eventsController,
     this.unitSystem = UnitSystem.metric,
     this.onDelete,
   });
 
   final String calculationId;
   final CalculationsController calculationsController;
+  final ScheduledEventsController? eventsController;
   final UnitSystem unitSystem;
   final VoidCallback? onDelete;
 
@@ -182,9 +186,13 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final controller = widget.calculationsController;
+    final eventsController = widget.eventsController;
+    final listenable = eventsController == null
+        ? controller
+        : Listenable.merge(<Listenable>[controller, eventsController]);
 
     return ListenableBuilder(
-      listenable: controller,
+      listenable: listenable,
       builder: (context, _) {
         final calc = controller.findById(widget.calculationId);
         if (calc == null) {
@@ -509,6 +517,73 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
                       .toList(),
                 ),
               ),
+              if (eventsController != null) ...[
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Linked tasks & milestones',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () {
+                        final now = DateTime.now();
+                        showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (_) => EventEditorSheet(
+                            initialDate: DateTime(now.year, now.month, now.day),
+                            initialLinkedCalculationId: calc.id,
+                            availableCalculations: controller.calculations,
+                            onSave: eventsController.add,
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Add dated task'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  child: Builder(
+                    builder: (context) {
+                      final linked =
+                          eventsController.eventsForCalculation(calc.id);
+                      if (linked.isEmpty) {
+                        return Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            'No dated tasks or milestones linked to this estimate yet.',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        );
+                      }
+                      return Column(
+                        children: linked
+                            .map(
+                              (event) => CheckboxListTile(
+                                value: event.isDone,
+                                onChanged: (_) =>
+                                    eventsController.toggleDone(event.id),
+                                title: Text(event.title),
+                                subtitle: Text(
+                                  '${event.kind.label} • ${event.priority.label} priority • ${event.countdownLabel(DateTime.now())}',
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      );
+                    },
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
               OutlinedButton.icon(
                 onPressed: _handleDelete,

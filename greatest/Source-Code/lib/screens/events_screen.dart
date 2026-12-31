@@ -1,19 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/harvest_calculation.dart';
 import '../models/scheduled_event.dart';
+import '../providers/calculations_controller.dart';
 import '../providers/scheduled_events_controller.dart';
 import '../utils/validators.dart';
 import '../widgets/empty_state_view.dart';
+import 'estimate_detail_screen.dart';
 
-/// Dated task and seasonal event management screen with offline persistence.
+/// Dated task and milestone management screen with priority and estimate links.
 class EventsScreen extends StatelessWidget {
   const EventsScreen({
     super.key,
     required this.eventsController,
+    this.calculationsController,
+    this.unitSystem = UnitSystem.metric,
     this.referenceDate,
   });
 
   final ScheduledEventsController eventsController;
+  final CalculationsController? calculationsController;
+  final UnitSystem unitSystem;
   final DateTime? referenceDate;
 
   static const List<String> _months = <String>[
@@ -42,9 +49,11 @@ class EventsScreen extends StatelessWidget {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => _EventEditorSheet(
+      builder: (sheetContext) => EventEditorSheet(
         editing: editing,
         initialDate: editing?.dueDate ?? DateTime(now.year, now.month, now.day),
+        availableCalculations:
+            calculationsController?.calculations ?? const <HarvestCalculation>[],
         onSave: (event) async {
           if (editing == null) {
             await eventsController.add(event);
@@ -77,11 +86,34 @@ class EventsScreen extends StatelessWidget {
     );
   }
 
+  void _openLinkedEstimate(BuildContext context, String calcId) {
+    final calcController = calculationsController;
+    if (calcController == null) {
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EstimateDetailScreen(
+          calculationId: calcId,
+          calculationsController: calcController,
+          eventsController: eventsController,
+          unitSystem: unitSystem,
+          onDelete: () => calcController.removeById(calcId),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final now = referenceDate ?? DateTime.now();
+    final listenable = calculationsController == null
+        ? eventsController
+        : Listenable.merge(
+            <Listenable>[eventsController, calculationsController!],
+          );
 
     return Scaffold(
       appBar: AppBar(
@@ -101,7 +133,7 @@ class EventsScreen extends StatelessWidget {
         label: const Text('New event'),
       ),
       body: ListenableBuilder(
-        listenable: eventsController,
+        listenable: listenable,
         builder: (context, _) {
           final items = eventsController.filteredEvents(now: now);
           final filter = eventsController.filter;
@@ -202,104 +234,199 @@ class EventsScreen extends StatelessWidget {
                         itemBuilder: (context, index) {
                           final event = items[index];
                           final overdue = event.isOverdue(now);
+                          final linkedCalc = event.linkedCalculationId == null
+                              ? null
+                              : calculationsController
+                                  ?.findById(event.linkedCalculationId!);
+
+                          final (priorityBg, priorityFg) =
+                              switch (event.priority) {
+                            EventPriority.high => (
+                                colors.errorContainer,
+                                colors.onErrorContainer,
+                              ),
+                            EventPriority.medium => (
+                                colors.tertiaryContainer,
+                                colors.onTertiaryContainer,
+                              ),
+                            EventPriority.low => (
+                                colors.surfaceContainerHighest,
+                                colors.onSurfaceVariant,
+                              ),
+                          };
+
                           return Card(
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.fromLTRB(
-                                8,
-                                6,
-                                4,
-                                6,
-                              ),
-                              leading: Checkbox(
-                                value: event.isDone,
-                                onChanged: (_) =>
-                                    eventsController.toggleDone(event.id),
-                              ),
-                              title: Text(
-                                event.title,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  decoration: event.isDone
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                  color: event.isDone
-                                      ? colors.onSurfaceVariant
-                                      : colors.onSurface,
-                                ),
-                              ),
-                              subtitle: Column(
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.fromLTRB(8, 8, 4, 10),
+                              child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '${event.category.label} • ${_formatDate(event.dueDate)}',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: colors.onSurfaceVariant,
+                                  ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: Checkbox(
+                                      value: event.isDone,
+                                      onChanged: (_) => eventsController
+                                          .toggleDone(event.id),
                                     ),
-                                  ),
-                                  if (event.notes.isNotEmpty)
-                                    Text(
-                                      event.notes,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: colors.onSurfaceVariant,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: overdue
-                                          ? colors.errorContainer
-                                          : event.isDone
-                                              ? colors.surfaceContainerHighest
-                                              : colors.secondaryContainer,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      event.countdownLabel(now),
-                                      style:
-                                          theme.textTheme.labelSmall?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        color: overdue
-                                            ? colors.onErrorContainer
-                                            : event.isDone
-                                                ? colors.onSurfaceVariant
-                                                : colors.onSecondaryContainer,
-                                      ),
-                                    ),
-                                  ),
-                                  PopupMenuButton<String>(
-                                    tooltip: 'Event options',
-                                    onSelected: (value) {
-                                      if (value == 'edit') {
-                                        _openEditor(context, editing: event);
-                                      } else if (value == 'delete') {
-                                        _deleteWithUndo(context, event);
-                                      }
-                                    },
-                                    itemBuilder: (_) =>
-                                        <PopupMenuEntry<String>>[
-                                      const PopupMenuItem<String>(
-                                        value: 'edit',
-                                        child: Text('Edit event'),
-                                      ),
-                                      PopupMenuItem<String>(
-                                        value: 'delete',
-                                        child: Text(
-                                          'Delete event',
-                                          style: TextStyle(color: colors.error),
+                                    title: Row(
+                                      children: [
+                                        Icon(
+                                          event.kind.icon,
+                                          size: 16,
+                                          color: colors.primary,
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            event.title,
+                                            style: theme.textTheme.titleSmall
+                                                ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              decoration: event.isDone
+                                                  ? TextDecoration.lineThrough
+                                                  : null,
+                                              color: event.isDone
+                                                  ? colors.onSurfaceVariant
+                                                  : colors.onSurface,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    subtitle: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${event.kind.label} • ${event.category.label} • ${_formatDate(event.dueDate)}',
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                        ),
+                                        if (event.notes.isNotEmpty)
+                                          Text(
+                                            event.notes,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
+                                              color: colors.onSurfaceVariant,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: overdue
+                                                ? colors.errorContainer
+                                                : event.isDone
+                                                    ? colors
+                                                        .surfaceContainerHighest
+                                                    : colors.secondaryContainer,
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                          ),
+                                          child: Text(
+                                            event.countdownLabel(now),
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: overdue
+                                                  ? colors.onErrorContainer
+                                                  : event.isDone
+                                                      ? colors.onSurfaceVariant
+                                                      : colors
+                                                          .onSecondaryContainer,
+                                            ),
+                                          ),
+                                        ),
+                                        PopupMenuButton<String>(
+                                          tooltip: 'Event options',
+                                          onSelected: (value) {
+                                            if (value == 'edit') {
+                                              _openEditor(
+                                                context,
+                                                editing: event,
+                                              );
+                                            } else if (value == 'delete') {
+                                              _deleteWithUndo(context, event);
+                                            }
+                                          },
+                                          itemBuilder: (_) =>
+                                              <PopupMenuEntry<String>>[
+                                            const PopupMenuItem<String>(
+                                              value: 'edit',
+                                              child: Text('Edit event'),
+                                            ),
+                                            PopupMenuItem<String>(
+                                              value: 'delete',
+                                              child: Text(
+                                                'Delete event',
+                                                style: TextStyle(
+                                                  color: colors.error,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      left: 48,
+                                      right: 12,
+                                    ),
+                                    child: Wrap(
+                                      spacing: 8,
+                                      runSpacing: 6,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: priorityBg,
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                          ),
+                                          child: Text(
+                                            '${event.priority.label} priority',
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: priorityFg,
+                                            ),
+                                          ),
+                                        ),
+                                        if (linkedCalc != null)
+                                          ActionChip(
+                                            avatar: const Icon(
+                                              Icons.link,
+                                              size: 16,
+                                            ),
+                                            label: Text(linkedCalc.label),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            onPressed: () =>
+                                                _openLinkedEstimate(
+                                              context,
+                                              linkedCalc.id,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
                                   ),
                                 ],
                               ),
@@ -357,35 +484,51 @@ class _SummaryPill extends StatelessWidget {
   }
 }
 
-class _EventEditorSheet extends StatefulWidget {
-  const _EventEditorSheet({
+/// Reusable modal form for creating or editing dated tasks and milestones.
+class EventEditorSheet extends StatefulWidget {
+  const EventEditorSheet({
+    super.key,
     this.editing,
     required this.initialDate,
+    this.initialLinkedCalculationId,
+    this.availableCalculations = const <HarvestCalculation>[],
     required this.onSave,
   });
 
   final ScheduledEvent? editing;
   final DateTime initialDate;
+  final String? initialLinkedCalculationId;
+  final List<HarvestCalculation> availableCalculations;
   final Future<void> Function(ScheduledEvent event) onSave;
 
   @override
-  State<_EventEditorSheet> createState() => _EventEditorSheetState();
+  State<EventEditorSheet> createState() => _EventEditorSheetState();
 }
 
-class _EventEditorSheetState extends State<_EventEditorSheet> {
+class _EventEditorSheetState extends State<EventEditorSheet> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
+  late EventKind _kind;
+  late EventPriority _priority;
   late EventCategory _category;
   late DateTime _dueDate;
+  String? _linkedCalculationId;
 
   @override
   void initState() {
     super.initState();
     _titleController.text = widget.editing?.title ?? '';
     _notesController.text = widget.editing?.notes ?? '';
+    _kind = widget.editing?.kind ?? EventKind.task;
+    _priority = widget.editing?.priority ?? EventPriority.medium;
     _category = widget.editing?.category ?? EventCategory.inspection;
     _dueDate = widget.initialDate;
+    final candidateId = widget.editing?.linkedCalculationId ??
+        widget.initialLinkedCalculationId;
+    final exists = widget.availableCalculations
+        .any((calc) => calc.id == candidateId);
+    _linkedCalculationId = exists ? candidateId : null;
   }
 
   @override
@@ -415,15 +558,22 @@ class _EventEditorSheetState extends State<_EventEditorSheet> {
     final event = existing != null
         ? existing.copyWith(
             title: _titleController.text.trim(),
+            kind: _kind,
+            priority: _priority,
             category: _category,
             dueDate: _dueDate,
+            linkedCalculationId: _linkedCalculationId,
+            clearLinkedCalculation: _linkedCalculationId == null,
             notes: _notesController.text.trim(),
           )
         : ScheduledEvent(
             id: 'evt_${DateTime.now().microsecondsSinceEpoch}',
             title: _titleController.text.trim(),
+            kind: _kind,
+            priority: _priority,
             category: _category,
             dueDate: _dueDate,
+            linkedCalculationId: _linkedCalculationId,
             notes: _notesController.text.trim(),
           );
     await widget.onSave(event);
@@ -447,10 +597,31 @@ class _EventEditorSheetState extends State<_EventEditorSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                widget.editing == null ? 'New task or event' : 'Edit event',
+                widget.editing == null ? 'New task or milestone' : 'Edit event',
                 style: theme.textTheme.titleLarge,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              SegmentedButton<EventKind>(
+                segments: const [
+                  ButtonSegment<EventKind>(
+                    value: EventKind.task,
+                    icon: Icon(Icons.task_alt_outlined),
+                    label: Text('Task'),
+                  ),
+                  ButtonSegment<EventKind>(
+                    value: EventKind.milestone,
+                    icon: Icon(Icons.flag_outlined),
+                    label: Text('Milestone'),
+                  ),
+                ],
+                selected: <EventKind>{_kind},
+                onSelectionChanged: (selection) {
+                  if (selection.isNotEmpty) {
+                    setState(() => _kind = selection.first);
+                  }
+                },
+              ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _titleController,
                 decoration: const InputDecoration(
@@ -461,6 +632,31 @@ class _EventEditorSheetState extends State<_EventEditorSheet> {
                   value,
                   fieldName: 'a title',
                 ),
+              ),
+              const SizedBox(height: 12),
+              Text('Priority', style: theme.textTheme.labelLarge),
+              const SizedBox(height: 6),
+              SegmentedButton<EventPriority>(
+                segments: const [
+                  ButtonSegment<EventPriority>(
+                    value: EventPriority.low,
+                    label: Text('Low'),
+                  ),
+                  ButtonSegment<EventPriority>(
+                    value: EventPriority.medium,
+                    label: Text('Medium'),
+                  ),
+                  ButtonSegment<EventPriority>(
+                    value: EventPriority.high,
+                    label: Text('High'),
+                  ),
+                ],
+                selected: <EventPriority>{_priority},
+                onSelectionChanged: (selection) {
+                  if (selection.isNotEmpty) {
+                    setState(() => _priority = selection.first);
+                  }
+                },
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -485,6 +681,30 @@ class _EventEditorSheetState extends State<_EventEditorSheet> {
                   'Due date: ${_dueDate.year}-${_dueDate.month.toString().padLeft(2, '0')}-${_dueDate.day.toString().padLeft(2, '0')}',
                 ),
               ),
+              if (widget.availableCalculations.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  initialValue: _linkedCalculationId,
+                  decoration: const InputDecoration(
+                    labelText: 'Linked estimate (optional)',
+                    prefixIcon: Icon(Icons.link),
+                  ),
+                  items: <DropdownMenuItem<String?>>[
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('None'),
+                    ),
+                    ...widget.availableCalculations.map(
+                      (calc) => DropdownMenuItem<String?>(
+                        value: calc.id,
+                        child: Text(calc.label),
+                      ),
+                    ),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => _linkedCalculationId = value),
+                ),
+              ],
               const SizedBox(height: 12),
               TextFormField(
                 controller: _notesController,

@@ -55,9 +55,30 @@ class ScheduledEventsController extends ChangeNotifier {
       if (a.isDone != b.isDone) {
         return a.isDone ? 1 : -1;
       }
-      return a.dueDate.compareTo(b.dueDate);
+      final dateCmp = a.dueDate.compareTo(b.dueDate);
+      if (dateCmp != 0) {
+        return dateCmp;
+      }
+      return b.priority.weight.compareTo(a.priority.weight);
     });
     return List<ScheduledEvent>.unmodifiable(filtered);
+  }
+
+  List<ScheduledEvent> eventsForCalculation(String calculationId) {
+    final matched = _events
+        .where((event) => event.linkedCalculationId == calculationId)
+        .toList();
+    matched.sort((a, b) {
+      if (a.isDone != b.isDone) {
+        return a.isDone ? 1 : -1;
+      }
+      final dateCmp = a.dueDate.compareTo(b.dueDate);
+      if (dateCmp != 0) {
+        return dateCmp;
+      }
+      return b.priority.weight.compareTo(a.priority.weight);
+    });
+    return List<ScheduledEvent>.unmodifiable(matched);
   }
 
   int upcomingCount({DateTime? now}) {
@@ -153,6 +174,9 @@ class ScheduledEventsController extends ChangeNotifier {
         id: 'evt_gutter_overdue',
         title: 'Clear north roof gutter',
         category: EventCategory.cleaning,
+        kind: EventKind.task,
+        priority: EventPriority.high,
+        linkedCalculationId: 'sample_main_roof',
         dueDate: today.subtract(const Duration(days: 3)),
         notes: 'Check downspout elbow for trapped leaves.',
       ),
@@ -160,6 +184,9 @@ class ScheduledEventsController extends ChangeNotifier {
         id: 'evt_diverter_soon',
         title: 'Flush first-flush valve',
         category: EventCategory.filter,
+        kind: EventKind.task,
+        priority: EventPriority.medium,
+        linkedCalculationId: 'sample_main_roof',
         dueDate: today.add(const Duration(days: 5)),
         notes: 'Verify slow-drain cap clears properly.',
       ),
@@ -167,6 +194,9 @@ class ScheduledEventsController extends ChangeNotifier {
         id: 'evt_monsoon_prep',
         title: 'Pre-monsoon seal inspection',
         category: EventCategory.seasonal,
+        kind: EventKind.milestone,
+        priority: EventPriority.high,
+        linkedCalculationId: 'sample_garage',
         dueDate: today.add(const Duration(days: 22)),
         notes: 'Inspect tank lid gasket and mosquito mesh.',
       ),
@@ -174,6 +204,8 @@ class ScheduledEventsController extends ChangeNotifier {
         id: 'evt_tank_done',
         title: 'Measure baseline tank level',
         category: EventCategory.inspection,
+        kind: EventKind.task,
+        priority: EventPriority.low,
         dueDate: today.subtract(const Duration(days: 1)),
         notes: 'Baseline recorded prior to seasonal rains.',
         isDone: true,

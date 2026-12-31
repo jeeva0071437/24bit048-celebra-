@@ -76,6 +76,7 @@ class DashboardScreen extends StatelessWidget {
         builder: (_) => EstimateDetailScreen(
           calculationId: calculation.id,
           calculationsController: calculationsController,
+          eventsController: eventsController,
           unitSystem: unitSystem,
           onDelete: () => calculationsController.removeById(calculation.id),
         ),
@@ -187,6 +188,8 @@ class DashboardScreen extends StatelessWidget {
                           MaterialPageRoute<void>(
                             builder: (_) => EventsScreen(
                               eventsController: eventsController!,
+                              calculationsController: calculationsController,
+                              unitSystem: unitSystem,
                               referenceDate: referenceDate,
                             ),
                           ),
