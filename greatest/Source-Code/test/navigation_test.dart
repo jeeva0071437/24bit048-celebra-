@@ -57,7 +57,7 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Offline-first storage'), findsOneWidget);
+    expect(find.text('Theme'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
