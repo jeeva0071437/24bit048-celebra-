@@ -231,9 +231,14 @@ class _RainWaterAppState extends State<RainWaterApp> {
                           ];
 
                           return Scaffold(
-                            body: IndexedStack(
-                              index: _selectedIndex,
-                              children: destinations,
+                            body: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 880),
+                                child: IndexedStack(
+                                  index: _selectedIndex,
+                                  children: destinations,
+                                ),
+                              ),
                             ),
                             bottomNavigationBar: NavigationBar(
                               selectedIndex: _selectedIndex,

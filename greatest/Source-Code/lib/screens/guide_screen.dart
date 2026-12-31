@@ -81,26 +81,28 @@ class _GuideScreenState extends State<GuideScreen> {
             key: const PageStorageKey<String>('guide_list'),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
             children: [
-              Row(
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Reusable checklists',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Reusable checklists',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
-                        Text(
-                          '$completed / $total completed',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
+                      ),
+                      Text(
+                        '$completed / $total completed',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                   TextButton.icon(
                     onPressed: completed > 0 ? _resetVisibleChecklist : null,
@@ -110,9 +112,12 @@ class _GuideScreenState extends State<GuideScreen> {
                 ],
               ),
               const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: LinearProgressIndicator(value: progress, minHeight: 6),
+              Semantics(
+                label: 'Checklist progress: $completed of $total completed',
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(value: progress, minHeight: 6),
+                ),
               ),
               const SizedBox(height: 12),
               SingleChildScrollView(

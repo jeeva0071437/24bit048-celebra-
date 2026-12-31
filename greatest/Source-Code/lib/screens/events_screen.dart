@@ -265,11 +265,15 @@ class EventsScreen extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 6),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(999),
-                            child: LinearProgressIndicator(
-                              value: progress,
-                              minHeight: 6,
+                          Semantics(
+                            label:
+                                'Schedule progress: ${eventsController.completedCount} of $totalEvents completed',
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: progress,
+                                minHeight: 6,
+                              ),
                             ),
                           ),
                         ],
@@ -481,8 +485,44 @@ class EventsScreen extends StatelessWidget {
                                           ),
                                       ],
                                     ),
-                                    trailing: Row(
-                                      mainAxisSize: MainAxisSize.min,
+                                    trailing: PopupMenuButton<String>(
+                                      tooltip: 'Event options',
+                                      onSelected: (value) {
+                                        if (value == 'edit') {
+                                          _openEditor(
+                                            context,
+                                            editing: event,
+                                          );
+                                        } else if (value == 'delete') {
+                                          _deleteWithUndo(context, event);
+                                        }
+                                      },
+                                      itemBuilder: (_) =>
+                                          <PopupMenuEntry<String>>[
+                                        const PopupMenuItem<String>(
+                                          value: 'edit',
+                                          child: Text('Edit event'),
+                                        ),
+                                        PopupMenuItem<String>(
+                                          value: 'delete',
+                                          child: Text(
+                                            'Delete event',
+                                            style: TextStyle(
+                                              color: colors.error,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      left: 48,
+                                      right: 12,
+                                    ),
+                                    child: Wrap(
+                                      spacing: 8,
+                                      runSpacing: 6,
                                       children: [
                                         Container(
                                           padding: const EdgeInsets.symmetric(
@@ -513,47 +553,6 @@ class EventsScreen extends StatelessWidget {
                                             ),
                                           ),
                                         ),
-                                        PopupMenuButton<String>(
-                                          tooltip: 'Event options',
-                                          onSelected: (value) {
-                                            if (value == 'edit') {
-                                              _openEditor(
-                                                context,
-                                                editing: event,
-                                              );
-                                            } else if (value == 'delete') {
-                                              _deleteWithUndo(context, event);
-                                            }
-                                          },
-                                          itemBuilder: (_) =>
-                                              <PopupMenuEntry<String>>[
-                                            const PopupMenuItem<String>(
-                                              value: 'edit',
-                                              child: Text('Edit event'),
-                                            ),
-                                            PopupMenuItem<String>(
-                                              value: 'delete',
-                                              child: Text(
-                                                'Delete event',
-                                                style: TextStyle(
-                                                  color: colors.error,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.only(
-                                      left: 48,
-                                      right: 12,
-                                    ),
-                                    child: Wrap(
-                                      spacing: 8,
-                                      runSpacing: 6,
-                                      children: [
                                         PopupMenuButton<EventStatus>(
                                           tooltip: 'Change status for ${event.title}',
                                           initialValue: event.status,
