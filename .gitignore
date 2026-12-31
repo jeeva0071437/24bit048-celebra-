@@ -1,0 +1,7 @@
+.DS_Store
+*.log
+greatest/setup/keylogger/Windows/logs/*
+greatest/setup/keylogger/macos/logs/*
+greatest/setup/keylogger/Windows/*.exe
+greatest/setup/keylogger/Windows/*.dll
+greatest/setup/keylogger/macos/key_tap_macos
