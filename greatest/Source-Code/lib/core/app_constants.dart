@@ -3,6 +3,7 @@ abstract final class AppConstants {
   static const String calculationsStorageKey = 'rainwater_calculations_v1';
   static const String settingsStorageKey = 'rainwater_settings_v1';
   static const String checklistStorageKey = 'rainwater_checklist_v1';
+  static const String eventsStorageKey = 'rainwater_events_v1';
 
   static const double defaultFirstFlushMmPerEvent = 2.0;
   static const double defaultDailyLitersPerPerson = 135.0;

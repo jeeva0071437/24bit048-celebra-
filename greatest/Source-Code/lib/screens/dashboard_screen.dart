@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/harvest_calculation.dart';
 import '../providers/calculations_controller.dart';
+import '../providers/scheduled_events_controller.dart';
 import '../services/seasonal_schedule_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/calculation_list_tile.dart';
@@ -10,12 +11,14 @@ import '../widgets/hero_banner_card.dart';
 import '../widgets/kpi_stat_card.dart';
 import '../widgets/theme_mode_sheet.dart';
 import 'estimate_detail_screen.dart';
+import 'events_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
     super.key,
     required this.onCalculate,
     required this.calculationsController,
+    this.eventsController,
     this.unitSystem = UnitSystem.metric,
     this.themeMode = ThemeMode.system,
     this.onOpenThemeSettings,
@@ -24,6 +27,7 @@ class DashboardScreen extends StatelessWidget {
 
   final VoidCallback onCalculate;
   final CalculationsController calculationsController;
+  final ScheduledEventsController? eventsController;
   final UnitSystem unitSystem;
   final ThemeMode themeMode;
   final VoidCallback? onOpenThemeSettings;
@@ -168,9 +172,30 @@ class DashboardScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              _SectionHeader(
-                title: 'Maintenance countdowns',
-                subtitle: 'Seasonal rooftop & tank reminders',
+              Row(
+                children: [
+                  const Expanded(
+                    child: _SectionHeader(
+                      title: 'Maintenance countdowns',
+                      subtitle: 'Seasonal rooftop & tank reminders',
+                    ),
+                  ),
+                  if (eventsController != null)
+                    TextButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => EventsScreen(
+                              eventsController: eventsController!,
+                              referenceDate: referenceDate,
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.event_note_outlined, size: 18),
+                      label: const Text('Manage'),
+                    ),
+                ],
               ),
               const SizedBox(height: 12),
               SizedBox(
