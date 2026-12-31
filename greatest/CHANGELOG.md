@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [5aace0c] - 2026-12-31 14:55:30 IST
+
+- **Progression**: `5eee2df` --> `5aace0c`
+- **Old Commit Hash**: `5eee2df`
+- **New Commit Hash**: `5aace0c`
+- **Timestamp (IST)**: `2026-12-31 14:55:30 IST`
+- **Commit Message**: `chore(release): ignore release apk/aab artifacts and finalize v1.0.0`
+
+### Progression Summary
+Completed the offline-first RainWater Calculator Flutter app across 25 prompts, covering Material 3 theming, splash and optional no-login onboarding, dashboard KPIs/filters, 5-tab persistent navigation, searchable history with edit/delete/favourites, estimate detail pages, dated tasks/milestones with helpers and RSVP tracking, activity log, statistics, local profile, and JSON/CSV/PDF exports.
+Verified with `flutter analyze --no-pub` (0 issues) and `flutter test --no-pub` (60/60 tests passing), plus genuine Chrome screenshot `assets/screenshots/01-app-shell.png`.
+Built Android release artifacts (`rainwater_calculator-1.0.0.apk` at 50.8 MB and `rainwater_calculator-1.0.0.aab` at 50.2 MB) saved in `greatest/apk/` and ignored `*.apk`/`*.aab` in root `.gitignore`.
+
+### Keylogger Report
+Session `.log` files are present in `setup/keylogger/Windows/logs/` (5 session logs; most recent `2026-12-31__14-19-09.log`, 68 bytes).
+Per repository privacy rules, keylogger log contents were not read or inspected.
+
+---
+
 ## [a2b4a70] - 2026-12-10 23:51:22 IST
 
 - **Progression**: `a46535e` --> `57bde24` --> `a2b4a70`
